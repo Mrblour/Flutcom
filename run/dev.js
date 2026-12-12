@@ -1,8 +1,9 @@
-const { spawn }       = require('child_process');
-const os              = require('os');
-const fs              = require('fs');
-const path            = require('path');
-const { createServer } = require('net');
+const { spawn }             = require('child_process');
+const os                    = require('os');
+const fs                    = require('fs');
+const path                  = require('path');
+const { createServer }      = require('net');
+const { startStaticServer } = require('./static-server');
 
 // ─── Asegurar Node.js en PATH (Windows) ──────────────────────────────────────
 if (process.platform === 'win32') {
@@ -12,9 +13,6 @@ if (process.platform === 'win32') {
     }
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// 1. COLORES ANSI
-// ════════════════════════════════════════════════════════════════════════════
 const c = {
     reset:     '\x1b[0m',
     bold:      '\x1b[1m',
@@ -33,17 +31,12 @@ const c = {
 };
 const prefix = `${c.bgCyan}${c.bold} Flutcom ${c.reset}`;
 
-// ════════════════════════════════════════════════════════════════════════════
-// 2. UTILIDADES
-// ════════════════════════════════════════════════════════════════════════════
-
 function clearConsole() {
     process.stdout.write(
         process.platform === 'win32' ? '\x1B[2J\x1B[0f' : '\x1B[2J\x1B[3J\x1B[H'
     );
 }
 
-/** Obtiene la IP de red local real (WiFi/Ethernet) */
 function getLocalIP() {
     const ifaces = os.networkInterfaces();
     for (const name of Object.keys(ifaces)) {
@@ -56,7 +49,6 @@ function getLocalIP() {
     return '127.0.0.1';
 }
 
-/** Encuentra un puerto libre comenzando desde startPort */
 function findFreePort(startPort) {
     return new Promise((resolve) => {
         const server = createServer();
@@ -68,16 +60,12 @@ function findFreePort(startPort) {
     });
 }
 
-/** Abre la URL en el navegador predeterminado */
 function openBrowser(url) {
     const cmds = { win32: 'start', darwin: 'open', linux: 'xdg-open' };
     const cmd = cmds[process.platform] || 'xdg-open';
     spawn(cmd, [url], { shell: true, stdio: 'ignore', detached: true }).unref();
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// 3. BANNER
-// ════════════════════════════════════════════════════════════════════════════
 clearConsole();
 console.log();
 const deco = `░░░░░░░░░░░▒░░░░▒░░░░░░░░░░░░░
@@ -101,17 +89,15 @@ const deco = `░░░░░░░░░░░▒░░░░▒░░░░░
 ░░░░░░░░░░░░░▒▒▒░░░░░░░░░░░░░░`;
 console.log(`${c.cyan}${deco}${c.reset}`);
 
-// ════════════════════════════════════════════════════════════════════════════
-// 4. ARRANQUE CON PUERTO DINÁMICO
-// ════════════════════════════════════════════════════════════════════════════
 (async () => {
-    const port    = await findFreePort(3000);
-    const localIP = getLocalIP();
+    const rootDir  = path.resolve(__dirname, '..');
+    const port     = await findFreePort(3000);
+    const localIP  = getLocalIP();
     const localURL   = `http://localhost:${port}/`;
     const networkURL = `http://${localIP}:${port}/`;
 
     const pkgVersion = (() => {
-        try { return require(path.join(__dirname, '..', 'package.json')).version; }
+        try { return require(path.join(rootDir, 'package.json')).version; }
         catch { return '1.7.0'; }
     })();
 
@@ -126,14 +112,12 @@ console.log(`${c.cyan}${deco}${c.reset}`);
     console.log(`${c.dim}  Shortcuts: [o] open browser  [c] clear console  [q] quit${c.reset}`);
     console.log();
 
-    // ── A) Tailwind CSS (Watch Mode con binario local directo) ───────────────
-    const twBinName = process.platform === 'win32' ? 'tailwindcss.cmd' : 'tailwindcss';
-    const localTw = path.join(__dirname, '..', 'node_modules', '.bin', twBinName);
-    const twCmd = fs.existsSync(localTw)
-        ? `"${localTw}" -i ./src/input.css -o ./assets/vendor/tailwind/tailwind.css --watch`
-        : 'npx tailwindcss -i ./src/input.css -o ./assets/vendor/tailwind/tailwind.css --watch';
+    // ── A) Tailwind CSS (Watch Mode directo con Node.js, sin shell: true) ────
+    const twCliEntry = path.join(rootDir, 'node_modules', '@tailwindcss', 'cli', 'dist', 'index.mjs');
+    const tailwind = fs.existsSync(twCliEntry)
+        ? spawn(process.execPath, [twCliEntry, '-i', './src/input.css', '-o', './assets/vendor/tailwind/tailwind.css', '--watch'], { cwd: rootDir, stdio: 'pipe', shell: false })
+        : spawn(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['tailwindcss', '-i', './src/input.css', '-o', './assets/vendor/tailwind/tailwind.css', '--watch'], { cwd: rootDir, stdio: 'pipe', shell: false });
 
-    const tailwind = spawn(twCmd, { stdio: 'pipe', shell: true });
     tailwind.stdout.on('data', (data) => {
         const text = data.toString().trim();
         if (text.includes('Done in')) {
@@ -149,22 +133,15 @@ console.log(`${c.cyan}${deco}${c.reset}`);
         }
     });
 
-    // ── B) Servidor Web con SPA fallback (-s) para rutas limpias (/ejemplos) ─
-    const serve = spawn(
-        `npx serve -s . -p ${port}`,
-        { stdio: 'pipe', shell: true }
-    );
-    serve.stdout.on('data', (data) => {
-        if (data.toString().includes('Accepting connections')) {
-            console.log(`${c.bgGreen}${c.bold} SERVER ${c.reset} ${c.green}Ready → ${localURL}${c.reset}`);
-            if (port !== 3000) {
-                console.log(`${c.bgYellow}${c.bold} INFO ${c.reset} ${c.yellow}Port 3000 was busy — using port ${port}${c.reset}`);
-            }
-            console.log();
-        }
-    });
+    // ── B) Servidor HTTP nativo con SPA fallback seguro para rutas limpias ──
+    const httpServer = await startStaticServer({ rootDir, port, spaFallback: true });
+    console.log(`${c.bgGreen}${c.bold} SERVER ${c.reset} ${c.green}Ready → ${localURL}${c.reset}`);
+    if (port !== 3000) {
+        console.log(`${c.bgYellow}${c.bold} INFO ${c.reset} ${c.yellow}Port 3000 was busy — using port ${port}${c.reset}`);
+    }
+    console.log();
 
-    // ── C) Atajos de Teclado Interactivos ─────────────────────────────────────
+    // ── C) Atajos de Teclado Interactivos ────────────────────────────────────
     if (process.stdin.isTTY) {
         process.stdin.setRawMode(true);
         process.stdin.resume();
@@ -182,12 +159,11 @@ console.log(`${c.cyan}${deco}${c.reset}`);
         });
     }
 
-    // ── D) Cierre limpio ──────────────────────────────────────────────────────
     function shutdown() {
         console.log();
         console.log(`${prefix} ${c.yellow}Closing services... See you later! 👋${c.reset}`);
         tailwind.kill();
-        serve.kill();
+        httpServer.close();
         process.exit(0);
     }
     process.on('SIGINT', shutdown);

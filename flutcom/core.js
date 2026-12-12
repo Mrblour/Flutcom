@@ -174,7 +174,7 @@ export class Flutcom {
       bootTasks.push(this.prefetch(initialKey));
     }
 
-    await Promise.all(bootTasks);
+    await Promise.allSettled(bootTasks);
 
     this._fillConfigSlots();
     this._assignNavLinks();

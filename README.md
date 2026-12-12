@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/badge/License-MIT-111827.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.7.0-0284c7.svg)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-3178c6.svg?logo=typescript&logoColor=white)](#)
-[![Tests](https://img.shields.io/badge/Tests-44%20passed-22c55e.svg?logo=vitest&logoColor=white)](#)
+[![Tests](https://img.shields.io/badge/Tests-45%20passed-22c55e.svg?logo=vitest&logoColor=white)](#)
 [![Vanilla JS](https://img.shields.io/badge/Vanilla-ES%20Modules-eab308.svg)](#)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8.svg)](#)
 [![Live Demo](https://img.shields.io/badge/Demo-GitHub%20Pages-22c55e.svg?logo=github&logoColor=white)](https://mrblour.github.io/Flutcom/)

@@ -7,8 +7,12 @@ import {
   normalizeRelativeMedia,
 } from '../flutcom/runtime/router.js';
 import ssg from '../run/ssg.js';
+import staticServerMod from '../run/static-server.js';
+import http from 'http';
+import path from 'path';
 
 const { prerenderRouteHtml } = ssg;
+const { startStaticServer } = staticServerMod;
 
 describe('Flutcom SSG Pre-rendering & History Routing', () => {
   let originalFetch;
@@ -154,6 +158,42 @@ describe('Flutcom SSG Pre-rendering & History Routing', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(afterEnterSpy).toHaveBeenCalledWith('ejemplos', expect.any(Element));
     expect(document.querySelector('[fc-bind="msg"]').textContent).toBe('Hidratado!');
+  });
+
+  it('startStaticServer sirve vistas .html reales sin redirigirlas y hace SPA fallback solo para rutas limpias', async () => {
+    const server = await startStaticServer({
+      rootDir: path.resolve(process.cwd()),
+      port: 0,
+      spaFallback: true,
+    });
+    const { port } = server.address();
+
+    const get = (reqPath) => new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}${reqPath}`, (res) => {
+        let body = '';
+        res.on('data', chunk => { body += chunk; });
+        res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
+      }).on('error', reject);
+    });
+
+    try {
+      const homeView = await get('/resources/views/public/home.html?v=1.7.0');
+      expect(homeView.status).toBe(200);
+      expect(homeView.body).toContain('Welcome to Flutcom');
+
+      const headerPartial = await get('/resources/partials/header.html?v=1.7.0');
+      expect(headerPartial.status).toBe(200);
+      expect(headerPartial.body).toContain('<header');
+
+      const cleanRoute = await get('/ejemplos');
+      expect(cleanRoute.status).toBe(200);
+      expect(cleanRoute.body).toContain('<flut-main');
+
+      const missingFile = await get('/resources/views/no-existe.html');
+      expect(missingFile.status).toBe(404);
+    } finally {
+      await new Promise(r => server.close(r));
+    }
   });
 });
 

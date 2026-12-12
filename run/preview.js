@@ -1,10 +1,10 @@
-const { spawn }       = require('child_process');
-const os              = require('os');
-const fs              = require('fs');
-const path            = require('path');
-const { createServer } = require('net');
+const { spawn }             = require('child_process');
+const os                    = require('os');
+const fs                    = require('fs');
+const path                  = require('path');
+const { createServer }      = require('net');
+const { startStaticServer } = require('./static-server');
 
-// ─── Asegurar Node.js en PATH (Windows) ──────────────────────────────────────
 if (process.platform === 'win32') {
     const nodeDefaultPath = 'C:\\Program Files\\nodejs';
     if (fs.existsSync(nodeDefaultPath) && !process.env.PATH.includes(nodeDefaultPath)) {
@@ -12,9 +12,6 @@ if (process.platform === 'win32') {
     }
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// 1. COLORES ANSI
-// ════════════════════════════════════════════════════════════════════════════
 const c = {
     reset:     '\x1b[0m',
     bold:      '\x1b[1m',
@@ -31,9 +28,6 @@ const c = {
 };
 const prefix = `${c.bgCyan}${c.bold} Flutcom Preview ${c.reset}`;
 
-// ════════════════════════════════════════════════════════════════════════════
-// 2. UTILIDADES
-// ════════════════════════════════════════════════════════════════════════════
 function clearConsole() {
     process.stdout.write(
         process.platform === 'win32' ? '\x1B[2J\x1B[0f' : '\x1B[2J\x1B[3J\x1B[H'
@@ -69,16 +63,12 @@ function openBrowser(url) {
     spawn(cmd, [url], { shell: true, stdio: 'ignore', detached: true }).unref();
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// 3. ARRANQUE DEL SERVIDOR DE PREVIEW
-// ════════════════════════════════════════════════════════════════════════════
 (async () => {
     const rootDir = path.resolve(__dirname, '..');
     const distDir = path.join(rootDir, 'dist');
 
     clearConsole();
 
-    // Comprobar si dist existe
     if (!fs.existsSync(distDir)) {
         console.log();
         console.log(`${c.bgYellow}${c.bold} WARNING ${c.reset} ${c.yellow}No "dist" directory found.${c.reset}`);
@@ -102,20 +92,10 @@ function openBrowser(url) {
     console.log(`${c.dim}  Shortcuts: [o] open browser  [c] clear console  [q] quit${c.reset}`);
     console.log();
 
-    const serve = spawn(`npx serve dist -p ${port}`, {
-        cwd: rootDir,
-        stdio: 'pipe',
-        shell: true
-    });
+    const httpServer = await startStaticServer({ rootDir: distDir, port, spaFallback: true });
+    console.log(`${c.bgGreen}${c.bold} PREVIEW READY ${c.reset} ${c.green}Live at ${localURL}${c.reset}`);
+    console.log();
 
-    serve.stdout.on('data', (data) => {
-        if (data.toString().includes('Accepting connections')) {
-            console.log(`${c.bgGreen}${c.bold} PREVIEW READY ${c.reset} ${c.green}Live at ${localURL}${c.reset}`);
-            console.log();
-        }
-    });
-
-    // Atajos de teclado interactivos
     if (process.stdin.isTTY) {
         process.stdin.setRawMode(true);
         process.stdin.resume();
@@ -136,7 +116,7 @@ function openBrowser(url) {
     function shutdown() {
         console.log();
         console.log(`${prefix} ${c.yellow}Stopping preview server... 👋${c.reset}`);
-        serve.kill();
+        httpServer.close();
         process.exit(0);
     }
 
