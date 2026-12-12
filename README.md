@@ -10,6 +10,7 @@
 [![Version](https://img.shields.io/badge/version-1.7.0-0284c7.svg)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-3178c6.svg?logo=typescript&logoColor=white)](#)
 [![Tests](https://img.shields.io/badge/Tests-45%20passed-22c55e.svg?logo=vitest&logoColor=white)](#)
+[![Security](https://img.shields.io/badge/npm%20audit-0%20vulns-16a34a.svg)](#)
 [![Vanilla JS](https://img.shields.io/badge/Vanilla-ES%20Modules-eab308.svg)](#)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8.svg)](#)
 [![Live Demo](https://img.shields.io/badge/Demo-GitHub%20Pages-22c55e.svg?logo=github&logoColor=white)](https://mrblour.github.io/Flutcom/)
@@ -26,38 +27,32 @@
 
 ## Why Flutcom?
 
-Modern web frameworks often require hundreds of megabytes of `node_modules`, complex bundler configurations, and heavy Virtual DOM abstractions just to ship a simple interactive Single Page Application (SPA).
+Modern web frameworks often require hundreds of megabytes of `node_modules`, heavy bundler pipelines, and Virtual DOM abstractions just to ship a fast interactive site.
 
-**Flutcom** is built for static environments (GitHub Pages, Vercel, Netlify, Cloudflare Pages). It gives you client-side hash routing, reusable components with slot projection, zero-JS declarative reactivity (`fc-model`), and a reactive global store using standard **Vanilla JS (ES Modules)** and direct browser DOM manipulation — with **zero runtime dependencies**.
+**Flutcom** is built for static environments (Vercel, GitHub Pages, Netlify, Cloudflare Pages). It gives you **static pre-rendering (SSG)** with clean URLs (`History API`) or `#hash` fallback, reusable components with slot projection, zero-JS declarative reactivity (`fc-model`, `fc-bind`), native animations (`Flut.animate`), and an O(1) reactive store using standard **Vanilla JS (ES Modules)** — with **zero runtime dependencies**.
 
 ### Objective Technical Comparison
 
-| Feature | ⚡ Flutcom | React | Vue | Classic Vanilla JS |
+| Feature | ⚡ Flutcom `v1.7.0` | Astro (SSG) | React + Vite | Next.js |
 | :--- | :--- | :--- | :--- | :--- |
-| **Runtime Overhead** | **0 KB** (zero external dependencies) | ~140 KB (`react` + `react-dom`) | ~90 KB (`vue` runtime) | 0 KB |
-| **DOM Engine** | **Direct Native DOM** | Virtual DOM with diffing | Virtual DOM with Proxies | Manual DOM manipulation |
-| **SPA Router** | **Built-in Hash Router** (`#home`) | Requires external library (`react-router`) | Requires external library (`vue-router`) | None (handwritten `hashchange`) |
-| **Reactivity** | **Declarative Directives** (`fc-model`, `fc-bind`) | State & Hooks (`useState`) | Reactive Directives (`v-model`) | Manual event listeners & `innerHTML` |
-| **Build Step** | **Optional** (runs directly in browser) | Required (JSX / Vite / Babel) | Required (`.vue` compiler) | None |
-| **Learning Curve** | **Minimal** (standard HTML, CSS & JS) | Moderate to steep | Moderate | Low |
-| **Best Suited For** | Static sites, landing pages, micro-SPAs, dashboards | Large-scale apps & complex web platforms | Medium-to-large interactive apps | Single-purpose scripts |
+| **Runtime Overhead** | **0 external deps** (~25.7 KB single minified JS) | 0 KB (no islands) / ~15 KB (router) | ~145 KB (`react` + `react-dom`) | ~260 KB+ |
+| **Production Build (3–5 pages)** | **~0.66 s** (parallel Tailwind + `esbuild` + SSG) | 1.5 – 4 s | 2 – 6 s | 8 – 25 s+ |
+| **DOM Engine** | **Direct Native DOM** | Static HTML + Islands | Virtual DOM | Virtual DOM + RSC |
+| **Routing & SEO** | **Built-in History API + SSG** (or `#hash`) | File-based SSG/SSR | Requires `react-router` | Built-in App Router |
+| **Reactivity** | **Declarative Directives** (`fc-model`, `fc-bind`) | Framework islands | State & Hooks | State & Hooks |
+| **Learning Curve** | **Minimal** (standard HTML, CSS & JS) | Low to moderate | Moderate to steep | Steep |
 
 ---
 
 ## Key Features in v1.7.0
 
-- 🚀 **Static Pre-rendering (SSG) + Clean URLs (`History API`)**: Generates pre-rendered `dist/<route>/index.html` pages with full SEO metadata, Open Graph, Twitter Cards, and JSON-LD for real Google indexing, rich social previews, and instant zero-fetch hydration — works at root (`/`) and subpaths (`/Flutcom/`), with full backward compatibility for `#hash` routing.
-- ⚡ **Sub-Second Production Build**: Parallel Tailwind CSS (direct local binary) + `esbuild` single-file runtime bundle (`~23 KB minified`, 0 runtime dependencies).
-- 🏗️ **Modular Runtime + Instant Navigation**: 7 focused subsystems in `flutcom/runtime/`, parallel boot (`Promise.all`), LRU view cache + hover/focus prefetch, View Transitions API, and O(1) key-indexed store subscriptions.
+- 🚀 **Static Pre-rendering (SSG) + Clean URLs (`History API`)**: Generates pre-rendered `dist/index.html` and `dist/<route>/index.html` with full SEO metadata (`<title>`, `canonical`, Open Graph, Twitter Cards, JSON-LD) for real Google indexing, rich social previews, and zero-fetch hydration — works both at root (`/`) and subpaths (`/Flutcom/`), with full `#hash` compatibility.
+- ⚡ **Sub-Second Production Build (~0.66 s)**: Runs Tailwind CSS CLI directly via Node.js in parallel with `esbuild` single-file bundling (`25.75 KB` minified, `sourcemap: false`, 0 runtime deps).
+- 🏗️ **Modular Runtime (`flutcom/runtime/`)**: 7 focused subsystems (`security`, `store`, `router`, `components`, `directives`, `plugins`, `progress`) featuring parallel boot, LRU view cache + hover/focus prefetch, View Transitions API with fallback, parallel component template fetching, and O(1) key-indexed store subscriptions.
 - 🎬 **Native Animation Engine (`Flut.animate` + Animations v1.5)**: Zero-dependency Web Animations API wrapper with automatic SPA cleanup (`_viewCleanups`), WCAG 2.3.3 `prefers-reduced-motion` support, and content-safe scroll reveals (`fc-anim-ready`).
-
-- 🛡️ **Cybersecurity Hardened**: Content Security Policy (CSP), frozen public API with `Object.freeze(window.Flut)`, and optional `strictMode` for `fc-click`.
-- 🔍 **Dynamic SEO & Schema.org Engine**: Automatically updates document title, canonical URLs, Open Graph, Twitter Cards, and Google Rich Snippets (`application/ld+json`) per view.
-- 🏷️ **First-Class TypeScript Support**: Full IntelliSense via JSDoc and `types/flutcom.d.ts` definitions, plus `defineConfig()` and `definePlugin()` helpers (`npm run check`).
-- 🧹 **Zero Memory Leaks**: Native `_viewCleanups` automatically unsubscribes store listeners and observers between SPA navigaciones.
-- ⚡ **Optimized Performance**: Pre-computed cache-busting version strings, parallel plugin loading (`Promise.all`), primitive store equality guards, and static HTML escape tables.
-- 🧪 **Automated Testing Suite**: 14 unit tests powered by Vitest (`npm test`) validating router resolution, reactivity, and helper methods.
-- 🚀 **Automated Static Sitemap**: Generates production-ready `sitemap.xml` dynamically during `npm run build`.
+- 🛡️ **OWASP 2025 Hardened**: HTTP security headers in `vercel.json` (`HSTS`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `CSP`), SRI SHA-384 on external CDN CSS, `Object.freeze(window.Flut)`, safe `fc-click` parser in `strictMode` (no `eval`/`Function`), local path validation (`isSafeLocalPath`), and a hardened native dev/preview server blocking dotfiles (`/.git`, `/.env`) and `package.json`.
+- 🏷️ **First-Class TypeScript Support**: Full IntelliSense via JSDoc and `types/flutcom.d.ts`, plus `defineConfig()` and `definePlugin()` (`npm run check` → 0 errors).
+- 🧪 **Automated Testing Suite**: **45 unit tests** powered by Vitest (`npm test`) covering router, SSG, static server, store, modular runtime, animations, security, performance, and helpers.
 
 ---
 
@@ -82,11 +77,11 @@ npm run dev
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Starts local dev server with live-reloading and Tailwind CSS continuous compilation. |
-| `npm run build` | Compiles Tailwind & bundles Flutcom JS in parallel, pre-renders static HTML routes (SSG), generates `sitemap.xml`, and outputs `dist/`. |
-| `npm run preview` | Serves the production `dist/` build locally for verification. |
+| `npm run dev` | Starts native Node.js dev server (with clean-URL SPA fallback and dotfile protection) + Tailwind CSS watch mode. |
+| `npm run build` | Compiles Tailwind & bundles Flutcom JS in parallel (~0.66 s), pre-renders static HTML routes (SSG), generates `sitemap.xml`, and outputs `dist/`. |
+| `npm run preview` | Serves the compiled production `dist/` directory locally using the native static server. |
 | `npm run check` | Runs static TypeScript type checking (`tsc --noEmit`) with complete IntelliSense support. |
-| `npm test` | Runs the full Vitest automated test suite (44 unit tests covering router, SSG, store, runtime, animations, security, performance, and helpers). |
+| `npm test` | Runs the full Vitest automated test suite (45 unit tests across 8 files). |
 
 ---
 
@@ -98,25 +93,32 @@ npm run dev
 <flut-card title="My Profile">
   <!-- fc-model automatically syncs with the global store -->
   <input fc-model="username" placeholder="Type your username..." />
-  
-  <!-- fc-bind projects the value in real-time -->
+
+  <!-- fc-bind projects the value in real-time (O(1) key subscription) -->
   <p>Hello, <strong fc-bind="username">Guest</strong>!</p>
 
-  <button fc-click="Flut.toast('Profile saved!')">Save</button>
+  <button fc-click="Flut.toast('Profile saved!', 'success')">Save</button>
 </flut-card>
 ```
 
-### 2. Declarative Route Mapping with Full SEO & Schema.org (`flutcom.config.js`)
+### 2. Declarative Route Mapping with SSG, Clean URLs & Schema.org (`flutcom.config.js`)
 ```javascript
+export const site = {
+  nombre      : "Flutcom",
+  url         : "https://mrblour.github.io/Flutcom/",
+  routing     : "history", // 'history' (clean URLs + SSG) or 'hash' (#route)
+  defaultView : "home",
+  strictMode  : false,     // true: blocks inline scripts & restricts fc-click to safe Flut calls
+};
+
 export const routes = {
   home: {
     view        : "resources/views/public/home.html",
     title       : "Home",
-    description : "Lightweight, zero-runtime-dependency SPA micro-framework.",
-    keywords    : ["flutcom", "spa", "vanilla js"],
+    description : "Lightweight, zero-runtime-dependency SPA + SSG micro-framework.",
+    keywords    : ["flutcom", "spa", "ssg", "vanilla js"],
     robots      : "index, follow",
     image       : "https://mrblour.github.io/Flutcom/assets/img/flutcom-banner.svg",
-    // Schema.org Structured Data for Google Rich Snippets
     jsonLd      : {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
@@ -133,22 +135,25 @@ export const routes = {
 
 ### 3. Unified Global Helper (`Flut`)
 ```javascript
-// Programmatic SPA navigation
-Flut.go('about');
+// Programmatic SPA navigation (supports both History API & Hash)
+Flut.go('ejemplos');
 
-// Reactive global store
+// Reactive global store (O(1) key watch)
 Flut.set('theme', 'dark');
-const currentTheme = Flut.get('theme');
+const unwatch = Flut.watch('theme', (val) => console.log('Theme:', val));
+
+// Native Web Animations API (0 KB, respects reduced-motion, auto-cleaned on navigate)
+Flut.animate('#hero-badge', [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
 
 // Instant toast notifications
-Flut.toast('Operation completed successfully');
+Flut.toast('Operation completed successfully', 'success');
 ```
 
 ---
 
 ## Deployment
 
-Because Flutcom produces pure static assets and leverages native client-side hash routing (`#home`, `#about`), it deploys to any static hosting provider without requiring server-side URL rewrites.
+Because `npm run build` outputs pre-rendered static HTML files (`dist/index.html`, `dist/<route>/index.html`), a single minified JS bundle (`dist/flutcom/main.js`), minified CSS, `robots.txt`, and `sitemap.xml`, Flutcom deploys directly to **Vercel, GitHub Pages, Netlify, or Cloudflare Pages** without requiring server-side rewrites.
 
 ### 1-Click Deploy to Vercel
 
@@ -159,7 +164,7 @@ Because Flutcom produces pure static assets and leverages native client-side has
 - **Output Directory:** `dist`
 - **Install Command:** `npm install`
 
-*(The repository includes a root `vercel.json` file pre-configuring these settings automatically).*
+*(The repository includes a root `vercel.json` pre-configured with OWASP security headers and build settings).*
 
 ---
 
@@ -180,4 +185,3 @@ For the full API reference, step-by-step guides, and native plugin development:
 ## License
 
 Distributed under the [MIT](LICENSE) License. Free and open-source software for personal and commercial use.
-
