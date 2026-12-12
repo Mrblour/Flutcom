@@ -172,3 +172,4 @@ describe('Flutcom Modular Runtime (Security & Speed)', () => {
     expect(root.textContent).not.toContain('bloqueado');
   });
 });
+

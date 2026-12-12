@@ -191,3 +191,4 @@ export function executeScripts(element, { strictMode = false } = {}) {
     oldScript.parentNode.replaceChild(newScript, oldScript);
   });
 }
+

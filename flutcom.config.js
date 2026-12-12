@@ -12,15 +12,18 @@
  * @type {import('./types/flutcom').SiteConfig}
  */
 export const site = {
-  nombre      : "Flutcom",
-  autor       : "yBlour",
-  version     : "1.6.0",
-  descripcion : "Ultra-fast, zero-dependency micro SPA framework",
-  url         : "https://mrblour.github.io/Flutcom/",
-  lang        : "es",
+  nombre: "Flutcom",
+  autor: "yBlour",
+  version: "1.7.0",
+  descripcion: "Ultra-fast, zero-dependency micro SPA framework",
+  url: "https://mrblour.github.io/Flutcom/",
+  lang: "es",
 
-  /** Default view loaded on root navigation (e.g., #home) */
-  defaultView : "home",
+  /** Routing mode: 'history' (clean URLs + SSG) or 'hash' (#route) */
+  routing: "history",
+
+  /** Default view loaded on root navigation (e.g., / or #home) */
+  defaultView: "home",
 
   /** Fallback 404 error view path when a route does not exist */
   notFoundView: "resources/views/public/404.html",
@@ -34,8 +37,8 @@ export const site = {
  * @type {import('./types/flutcom').PartialsConfig}
  */
 export const partials = {
-  navbar : "resources/partials/header.html",
-  footer : "resources/partials/footer.html",
+  navbar: "resources/partials/header.html",
+  footer: "resources/partials/footer.html",
 };
 
 
@@ -50,18 +53,18 @@ export const partials = {
  */
 export const routes = {
   home: {
-    view        : "resources/views/public/home.html",
-    title       : "Home",
-    description : "Lightweight, zero-runtime-dependency SPA micro-framework.",
-    keywords    : ["flutcom", "spa", "vanilla js", "micro framework"],
-    robots      : "index, follow",
+    view: "resources/views/public/home.html",
+    title: "Home",
+    description: "Lightweight, zero-runtime-dependency SPA micro-framework.",
+    keywords: ["flutcom", "spa", "vanilla js", "micro framework"],
+    robots: "index, follow",
   },
   ejemplos: {
-    view        : "resources/views/public/ejemplos.html",
-    title       : "Examples & Components",
-    description : "Interactive gallery of modular Flutcom components.",
-    keywords    : ["flutcom components", "reactive directives", "vanilla components"],
-    robots      : "index, follow",
+    view: "resources/views/public/ejemplos.html",
+    title: "Examples & Components",
+    description: "Interactive gallery of modular Flutcom components.",
+    keywords: ["flutcom components", "reactive directives", "vanilla components"],
+    robots: "index, follow",
   },
   // about: {
   //   view        : "resources/views/public/about.html",

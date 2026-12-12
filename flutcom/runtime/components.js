@@ -124,3 +124,4 @@ export async function mountComponents(rootEl, ctx) {
     }
   }
 }
+

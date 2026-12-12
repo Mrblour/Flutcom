@@ -7,9 +7,9 @@
 <div align="center">
 
 [![License](https://img.shields.io/badge/License-MIT-111827.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-0284c7.svg)](#)
+[![Version](https://img.shields.io/badge/version-1.7.0-0284c7.svg)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-3178c6.svg?logo=typescript&logoColor=white)](#)
-[![Tests](https://img.shields.io/badge/Tests-40%20passed-22c55e.svg?logo=vitest&logoColor=white)](#)
+[![Tests](https://img.shields.io/badge/Tests-44%20passed-22c55e.svg?logo=vitest&logoColor=white)](#)
 [![Vanilla JS](https://img.shields.io/badge/Vanilla-ES%20Modules-eab308.svg)](#)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8.svg)](#)
 [![Live Demo](https://img.shields.io/badge/Demo-GitHub%20Pages-22c55e.svg?logo=github&logoColor=white)](https://mrblour.github.io/Flutcom/)
@@ -44,10 +44,11 @@ Modern web frameworks often require hundreds of megabytes of `node_modules`, com
 
 ---
 
-## Key Features in v1.6.0
+## Key Features in v1.7.0
 
-- 🏗️ **Modular Runtime + Single-File Production Bundle**: Source engine cleanly split into 7 focused modules under `flutcom/runtime/` (`security`, `store`, `router`, `components`, `directives`, `plugins`, `progress`), automatically bundled and minified into a single zero-dependency `dist/flutcom/main.js` via `esbuild`.
-- ⚡ **Instant Navigation & O(1) Reactivity**: LRU view cache + hover/focus prefetch, View Transitions API with graceful fallback, parallel component template fetching (`Promise.all`), and key-indexed `Map` store subscriptions.
+- 🚀 **Static Pre-rendering (SSG) + Clean URLs (`History API`)**: Generates pre-rendered `dist/<route>/index.html` pages with full SEO metadata, Open Graph, Twitter Cards, and JSON-LD for real Google indexing, rich social previews, and instant zero-fetch hydration — works at root (`/`) and subpaths (`/Flutcom/`), with full backward compatibility for `#hash` routing.
+- ⚡ **Sub-Second Production Build**: Parallel Tailwind CSS (direct local binary) + `esbuild` single-file runtime bundle (`~23 KB minified`, 0 runtime dependencies).
+- 🏗️ **Modular Runtime + Instant Navigation**: 7 focused subsystems in `flutcom/runtime/`, parallel boot (`Promise.all`), LRU view cache + hover/focus prefetch, View Transitions API, and O(1) key-indexed store subscriptions.
 - 🎬 **Native Animation Engine (`Flut.animate` + Animations v1.5)**: Zero-dependency Web Animations API wrapper with automatic SPA cleanup (`_viewCleanups`), WCAG 2.3.3 `prefers-reduced-motion` support, and content-safe scroll reveals (`fc-anim-ready`).
 
 - 🛡️ **Cybersecurity Hardened**: Content Security Policy (CSP), frozen public API with `Object.freeze(window.Flut)`, and optional `strictMode` for `fc-click`.
@@ -82,10 +83,10 @@ npm run dev
 | Command | Description |
 | :--- | :--- |
 | `npm run dev` | Starts local dev server with live-reloading and Tailwind CSS continuous compilation. |
-| `npm run build` | Compiles Tailwind, bundles & minifies Flutcom JS into a single file via `esbuild`, generates `sitemap.xml`, and packages `dist/`. |
+| `npm run build` | Compiles Tailwind & bundles Flutcom JS in parallel, pre-renders static HTML routes (SSG), generates `sitemap.xml`, and outputs `dist/`. |
 | `npm run preview` | Serves the production `dist/` build locally for verification. |
 | `npm run check` | Runs static TypeScript type checking (`tsc --noEmit`) with complete IntelliSense support. |
-| `npm test` | Runs the full Vitest automated test suite (40 unit tests covering router, store, runtime, animations, security, performance, and helpers). |
+| `npm test` | Runs the full Vitest automated test suite (44 unit tests covering router, SSG, store, runtime, animations, security, performance, and helpers). |
 
 ---
 

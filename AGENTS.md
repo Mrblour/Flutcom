@@ -9,7 +9,7 @@
 ## Resumen Rápido
 
 **Flutcom** es un micro-framework SPA para sitios estáticos basado en **Vanilla JS (ES Modules)**
-con enrutamiento por hash, sin dependencias de runtime (versión actual: `v1.6.0`).
+con enrutamiento por hash o History API + SSG, sin dependencias de runtime (versión actual: `v1.7.0`).
 
 ## Archivos clave
 

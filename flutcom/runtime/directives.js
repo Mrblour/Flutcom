@@ -126,7 +126,11 @@ export function bindDirectives(rootEl, app) {
     el.style.cursor = 'pointer';
     el.addEventListener('click', e => {
       e.preventDefault();
-      window.location.hash = route;
+      if (typeof app.navigate === 'function') {
+        app.navigate(route);
+      } else {
+        window.location.hash = route;
+      }
     });
     if (typeof app.prefetch === 'function') {
       const triggerPrefetch = () => app.prefetch(route);
@@ -174,3 +178,4 @@ export function bindDirectives(rootEl, app) {
     });
   });
 }
+

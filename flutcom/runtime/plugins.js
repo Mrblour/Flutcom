@@ -33,6 +33,10 @@ export async function loadOnePlugin(app, name) {
   }
 
   const base = `plugins/${name}/${name}`;
+  const resolvePath = (rel) =>
+    (app._routing === 'history' && typeof app._basePath === 'string')
+      ? `${app._basePath}${rel}`
+      : rel;
 
   // 1. Detectar extensión JSON disponible
   let configData = null;
@@ -40,7 +44,7 @@ export async function loadOnePlugin(app, name) {
 
   for (const ext of JSON_EXTS) {
     try {
-      const res = await fetch(`${base}${ext}`);
+      const res = await fetch(resolvePath(`${base}${ext}`));
       if (res.ok) {
         configData = await res.json();
         jsonFound = true;
@@ -69,7 +73,7 @@ export async function loadOnePlugin(app, name) {
 
   for (const ext of JS_EXTS) {
     try {
-      const rawUrl = `${base}${ext}`;
+      const rawUrl = resolvePath(`${base}${ext}`);
       const moduleUrl = new URL(rawUrl, window.location.origin + window.location.pathname).href;
       pluginModule = await import(/* @vite-ignore */ moduleUrl);
       jsFound = true;
@@ -106,3 +110,4 @@ export async function loadOnePlugin(app, name) {
   app._activePlugins.push(plugin);
   console.info(`[Flutcom Plugin] ✅ Plugin "${name}" cargado correctamente.`);
 }
+

@@ -39,7 +39,11 @@ export function createFlutHelper(app) {
      * @param {string} route  Clave de la ruta (ej: 'about', 'contact')
      */
     go(route) {
-      window.location.hash = route;
+      if (typeof app.navigate === 'function') {
+        app.navigate(route);
+      } else {
+        window.location.hash = route;
+      }
     },
 
 

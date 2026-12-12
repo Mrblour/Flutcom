@@ -19,10 +19,19 @@ export interface SiteConfig {
   descripcion?: string;
   /** URL pública de despliegue (ej. https://mrblour.github.io/Flutcom/) necesaria para SEO Canónico */
   url?: string;
-  /** Vista por defecto que se carga al entrar a la raíz (#home) */
+  /** Vista por defecto que se carga al entrar a la raíz (#home o /) */
   defaultView: string;
   /** Ruta al archivo HTML de error 404 */
   notFoundView: string;
+  /**
+   * Estrategia de enrutamiento SPA:
+   * - `'hash'` (por defecto): URLs con hash (`/#ejemplos`), compatible sin configuración de servidor.
+   * - `'history'`: URLs limpias (`/ejemplos/`) con History API + Pre-renderizado Estático (SSG) en `npm run build`.
+   * @default 'hash'
+   */
+  routing?: 'hash' | 'history';
+  /** Prefijo base opcional cuando se despliega en subcarpeta (ej. '/Flutcom/'). Se autodetecta si se omite. */
+  basePath?: string;
   /** Idioma principal de la web (ej. "es", "en") */
   lang?: string;
   /** Imagen global para Open Graph y Twitter Cards (ruta absoluta o relativa) */
@@ -171,6 +180,7 @@ export interface FlutcomApp {
   store: FlutcomStore;
   _currentRoute?: RouteConfig;
   _viewCleanups?: Array<() => void>;
+  navigate?(routeName: string): void;
   prefetch?(routeName: string): Promise<void>;
   on(event: 'beforeLeave' | 'beforeEnter' | 'afterEnter', fn: (viewName: string, contentEl?: HTMLElement) => void): FlutcomApp;
   guard(route: string, checkFn: () => boolean, fallbackRoute?: string): void;

@@ -46,8 +46,14 @@ app.on('afterEnter', (viewName) => {
 
   const title = route.title || (viewName.charAt(0).toUpperCase() + viewName.slice(1));
   const description = route.description || site.descripcion || '';
-  const canonicalUrl = route.canonical || (site.url ? `${site.url.replace(/\/$/, '')}/#${viewName}` : '');
-  const image = route.image || site.image || (site.url ? `${site.url.replace(/\/$/, '')}/assets/img/flutcom-banner.svg` : '');
+  const cleanBaseUrl = site.url ? site.url.replace(/\/$/, '') : '';
+  const defaultCanonical = cleanBaseUrl
+    ? (site.routing === 'history'
+      ? (viewName === site.defaultView ? `${cleanBaseUrl}/` : `${cleanBaseUrl}/${viewName}/`)
+      : `${cleanBaseUrl}/#${viewName}`)
+    : '';
+  const canonicalUrl = route.canonical || defaultCanonical;
+  const image = route.image || site.image || (cleanBaseUrl ? `${cleanBaseUrl}/assets/img/flutcom-banner.svg` : '');
 
   document.title = `${site.nombre} | ${title}`;
 

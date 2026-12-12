@@ -1,7 +1,7 @@
 /**
  * ╔══════════════════════════════════════════════════════════╗
- * ║              FLUTCOM CORE  v2.1                          ║
- * ║  Framework SPA ligero para archivos estáticos            ║
+ * ║              FLUTCOM CORE  v2.2                          ║
+ * ║  Framework SPA + SSG ligero para archivos estáticos      ║
  * ║                                                          ║
  * ║  ⚠️  NO MODIFICAR ESTE ARCHIVO                           ║
  * ║  Toda la configuración va en flutcom.config.js (raíz)    ║
@@ -9,7 +9,7 @@
  * ║  Arquitectura modular (flutcom/runtime/):                ║
  * ║    · security.js   → escapeHtml, strictMode, rutas       ║
  * ║    · store.js      → Store reactivo O(1) por clave       ║
- * ║    · router.js     → Rutas, caché LRU, prefetch, VT API  ║
+ * ║    · router.js     → Hash/History, SSG, caché, prefetch  ║
  * ║    · components.js → Motor v2 en paralelo + slots        ║
  * ║    · directives.js → Directivas declarativas fc-*        ║
  * ║    · plugins.js    → Cargador paralelo de plugins        ║
@@ -31,7 +31,11 @@ import { LAYOUT_TAGS, mountComponents } from './runtime/components.js';
 import { bindDirectives } from './runtime/directives.js';
 import { loadFlutcomPlugins, loadOnePlugin } from './runtime/plugins.js';
 import {
+  detectBasePath,
+  getCurrentRouteKey,
+  buildRouteUrl,
   resolveRoute,
+  normalizeRelativeMedia,
   createViewCache,
   prefetchView,
   bindPrefetchLinks,
@@ -42,7 +46,7 @@ export class Flutcom {
 
   /**
    * @param {object} options
-   * @param {object}   options.site        - { nombre, version, descripcion, defaultView, strictMode? }
+   * @param {object}   options.site        - { nombre, version, descripcion, defaultView, routing?, basePath?, strictMode? }
    * @param {object}   options.partials    - { navbar, footer, links?, meta? }
    * @param {object}   options.routes      - { clave: 'ruta/a/vista.html' | RouteConfig }
    * @param {object}  [options.authRoutes] - Igual que routes (opcional)
@@ -62,6 +66,8 @@ export class Flutcom {
     this._routes   = { ...routes, ...authRoutes };
     this._external = resources;
     this._default  = site.defaultView || 'home';
+    this._routing  = site?.routing === 'history' ? 'history' : 'hash';
+    this._basePath = detectBasePath(site);
 
     this._hooks = {
       beforeLeave : [],
@@ -88,6 +94,7 @@ export class Flutcom {
     // Sistema de Plugins Nativos Flutcom
     this._pluginNames   = plugins;
     this._activePlugins = [];
+    this._resolveFn     = null;
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -114,6 +121,22 @@ export class Flutcom {
     return this;
   }
 
+  /** Navega programáticamente respetando el modo configurado (`history` o `hash`) */
+  navigate(routeName) {
+    const clean = (routeName || '').replace(/^#/, '').trim() || this._default;
+    if (this._routing === 'history' && typeof window.history?.pushState === 'function') {
+      const targetUrl = buildRouteUrl(clean, 'history', this._basePath, this._default);
+      if (window.location.pathname !== targetUrl || window.location.hash) {
+        window.history.pushState({ route: clean }, '', targetUrl);
+      }
+      if (typeof this._resolveFn === 'function') {
+        return this._resolveFn();
+      }
+      return;
+    }
+    window.location.hash = clean;
+  }
+
   /** Pre-carga el HTML de una ruta en caché antes de navegar */
   prefetch(routeName) {
     return prefetchView(this, routeName);
@@ -127,19 +150,36 @@ export class Flutcom {
   async init() {
     this._injectLoadingBar();
 
-    if (this._cfg) {
+    if (this._cfg && !document.querySelector('flut-main[data-fc-prerendered]')) {
       document.title = `${this._cfg.nombre} | ${this._cfg.descripcion ?? ''}`;
     }
 
-    if (this._partials.navbar) await this._loadHTML('navbar', this._partials.navbar);
-    if (this._partials.footer) await this._loadHTML('footer', this._partials.footer);
+    // ── Arranque paralelo: parciales + plugins + prefetch de la ruta inicial ──
+    const initialKey = getCurrentRouteKey(this._routing, this._basePath, this._default, this._routes);
+    const contentEl = this._getContainer('content');
+    const isInitialPrerendered = contentEl?.getAttribute('data-fc-prerendered') === initialKey;
+
+    const bootTasks = [];
+
+    if (this._partials.navbar) {
+      bootTasks.push(this._hydrateOrLoadPartial('navbar', this._partials.navbar));
+    }
+    if (this._partials.footer) {
+      bootTasks.push(this._hydrateOrLoadPartial('footer', this._partials.footer));
+    }
+
+    bootTasks.push(this._loadFlutcomPlugins());
+
+    if (!isInitialPrerendered) {
+      bootTasks.push(this.prefetch(initialKey));
+    }
+
+    await Promise.all(bootTasks);
 
     this._fillConfigSlots();
     this._assignNavLinks();
 
-    await this._loadFlutcomPlugins();
-
-    this._initRouter();
+    await this._initRouter();
     this._loadExternal(this._external);
   }
 
@@ -149,31 +189,55 @@ export class Flutcom {
 
   _initRouter() {
     const resolve = async () => {
-      const hash = window.location.hash.slice(1) || this._default;
+      const routeKey = getCurrentRouteKey(this._routing, this._basePath, this._default, this._routes);
 
-      if (Object.prototype.hasOwnProperty.call(this._guards, hash)) {
-        const { fn, redirectTo } = this._guards[hash];
-        const allowed = await Promise.resolve(fn(hash));
-        if (!allowed) { window.location.hash = redirectTo; return; }
+      // Si estamos en modo history pero entramos con un hash legacy (#ejemplos), limpiar URL
+      if (this._routing === 'history' && window.location.hash) {
+        const hashKey = window.location.hash.replace(/^#/, '').trim();
+        if (hashKey && Object.prototype.hasOwnProperty.call(this._routes, hashKey)) {
+          const cleanUrl = buildRouteUrl(hashKey, 'history', this._basePath, this._default);
+          window.history.replaceState({ route: hashKey }, '', cleanUrl);
+        }
       }
 
-      const route = this._resolveRoute(hash);
-      if (route) { this._currentRoute = route; await this._navigate(route.path, hash); }
-      else { await this._show404(); }
+      if (Object.prototype.hasOwnProperty.call(this._guards, routeKey)) {
+        const { fn, redirectTo } = this._guards[routeKey];
+        const allowed = await Promise.resolve(fn(routeKey));
+        if (!allowed) { this.navigate(redirectTo); return; }
+      }
+
+      const route = this._resolveRoute(routeKey);
+      if (route) {
+        this._currentRoute = route;
+        await this._navigate(route.path, routeKey);
+      } else {
+        await this._show404();
+      }
     };
 
+    this._resolveFn = resolve;
+    if (this._routing === 'history') {
+      window.addEventListener('popstate', resolve);
+    }
     window.addEventListener('hashchange', resolve);
-    resolve();
+    return resolve();
   }
 
   _assignNavLinks() {
-    document.querySelectorAll('a[data-view]').forEach(link => {
+    const links = document.querySelectorAll('a[data-view], a[href^="#"]');
+    links.forEach(link => {
       if (link.hasAttribute('data-fc-bound')) return;
-      const view = link.getAttribute('data-view');
+
+      const view = link.getAttribute('data-view') || (link.getAttribute('href') || '').slice(1);
       if (view && Object.prototype.hasOwnProperty.call(this._routes, view)) {
+        if (this._routing === 'history') {
+          link.setAttribute('href', buildRouteUrl(view, 'history', this._basePath, this._default));
+        }
         link.addEventListener('click', e => {
+          // Permitir abrir en nueva pestaña con Ctrl/Cmd/Shift/Click medio
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
           e.preventDefault();
-          window.location.hash = view;
+          this.navigate(view);
         });
         link.setAttribute('data-fc-bound', 'true');
       }
@@ -185,9 +249,37 @@ export class Flutcom {
     return resolveRoute(this._routes, this._cfg, hash);
   }
 
+  async _hydrateOrLoadPartial(targetName, file) {
+    const el = this._getContainer(targetName);
+    if (el && el.hasAttribute('data-fc-prerendered')) {
+      el.removeAttribute('data-fc-prerendered');
+      await this._mountComponents(el);
+      this._bindDirectives(el);
+      this._executeScripts(el);
+      return;
+    }
+    await this._loadHTML(targetName, file);
+  }
+
   async _navigate(viewPath, viewName) {
     const content = this._getContainer('content');
     if (!content) return;
+
+    // ── Caso SSG: la vista inicial ya viene pre-renderizada en el HTML ──
+    if (content.getAttribute('data-fc-prerendered') === viewName) {
+      content.removeAttribute('data-fc-prerendered');
+      this._viewCache.set(viewPath, content.innerHTML);
+
+      await this._runHooks('beforeEnter', viewName, content);
+      await this._mountComponents(content);
+      this._bindDirectives(content);
+      this._executeScripts(content);
+      this._assignNavLinks();
+      await this._runHooks('afterEnter', viewName, content);
+      await this._notifyPluginsNavigate(viewName, content);
+      document.dispatchEvent(new CustomEvent('fc-view-loaded', { detail: { view: viewName } }));
+      return;
+    }
 
     // Limpiar suscripciones y animaciones de la vista anterior
     this._viewCleanups.forEach(fn => fn());
@@ -219,16 +311,7 @@ export class Flutcom {
       this._assignNavLinks();
 
       await this._runHooks('afterEnter', viewName, content);
-
-      for (const plugin of this._activePlugins) {
-        if (typeof plugin.onNavigate === 'function') {
-          try {
-            await Promise.resolve(plugin.onNavigate(viewName, content));
-          } catch (err) {
-            console.warn(`[Flutcom Plugin] Error en onNavigate de "${plugin.name || '?'}":`, err);
-          }
-        }
-      }
+      await this._notifyPluginsNavigate(viewName, content);
 
       document.dispatchEvent(new CustomEvent('fc-view-loaded', { detail: { view: viewName } }));
     } catch (err) {
@@ -236,6 +319,18 @@ export class Flutcom {
       await this._show404();
     } finally {
       this._progressEnd();
+    }
+  }
+
+  async _notifyPluginsNavigate(viewName, content) {
+    for (const plugin of this._activePlugins) {
+      if (typeof plugin.onNavigate === 'function') {
+        try {
+          await Promise.resolve(plugin.onNavigate(viewName, content));
+        } catch (err) {
+          console.warn(`[Flutcom Plugin] Error en onNavigate de "${plugin.name || '?'}":`, err);
+        }
+      }
     }
   }
 
@@ -256,9 +351,10 @@ export class Flutcom {
 
     if (this._cfg?.notFoundView && isSafeLocalPath(this._cfg.notFoundView)) {
       try {
-        const res = await fetch(this._versionUrl(this._cfg.notFoundView));
+        const res = await fetch(this._resolveUrl(this._cfg.notFoundView));
         if (res.ok) {
           content.innerHTML = await res.text();
+          if (this._routing === 'history') normalizeRelativeMedia(content, this._basePath);
           await this._mountComponents(content);
           this._bindDirectives(content);
           this._executeScripts(content);
@@ -271,14 +367,14 @@ export class Flutcom {
   }
 
   _default404(content) {
-    const home = this._escapeHtml(this._default);
+    const homeHref = this._escapeHtml(buildRouteUrl(this._default, this._routing, this._basePath, this._default));
     const name = this._escapeHtml(this._cfg?.nombre ?? 'Flutcom');
     content.innerHTML = `
       <main style="min-height:60vh;display:flex;flex-direction:column;align-items:center;
                    justify-content:center;text-align:center;padding:2rem;gap:1rem;">
         <p style="font-size:5rem;font-weight:800;margin:0;line-height:1;">404</p>
         <p style="opacity:.5;margin:0;">Página no encontrada · ${name}</p>
-        <a href="#${home}"
+        <a href="${homeHref}" data-view="${this._escapeHtml(this._default)}"
            style="margin-top:1rem;padding:.65rem 1.5rem;background:#fff;color:#000;
                   border-radius:9999px;text-decoration:none;font-weight:500;">
           ← Volver al inicio
@@ -315,7 +411,6 @@ export class Flutcom {
 
     let html = useCache ? this._viewCache.get(file) : undefined;
     if (html === undefined) {
-      // Si ya había un prefetch en vuelo para esta misma vista, esperarlo
       const inflight = this._inflightViews.get(file);
       if (inflight) {
         await inflight;
@@ -324,7 +419,7 @@ export class Flutcom {
     }
 
     if (html === undefined) {
-      const res = await fetch(this._versionUrl(file));
+      const res = await fetch(this._resolveUrl(file));
       if (!res.ok) throw new Error(`[Flutcom] No se pudo cargar: ${file} (${res.status})`);
       html = await res.text();
       if (useCache) this._viewCache.set(file, html);
@@ -333,6 +428,7 @@ export class Flutcom {
     const el = (target instanceof Element) ? target : this._getContainer(target);
     if (el) {
       el.innerHTML = html;
+      if (this._routing === 'history') normalizeRelativeMedia(el, this._basePath);
       await this._mountComponents(el);
       this._bindDirectives(el);
       this._executeScripts(el);
@@ -341,7 +437,7 @@ export class Flutcom {
 
   _loadExternal(resources) {
     for (const r of resources) {
-      const vFile = this._versionUrl(r.file);
+      const vFile = this._resolveUrl(r.file);
       if (r.type === 'css') {
         document.head.appendChild(
           Object.assign(document.createElement('link'), { rel: 'stylesheet', href: vFile })
@@ -365,7 +461,7 @@ export class Flutcom {
   _mountComponents(rootEl) {
     return mountComponents(rootEl, {
       componentCache: this._componentCache,
-      versionUrl: url => this._versionUrl(url),
+      versionUrl: url => this._resolveUrl(url),
       strictMode: Boolean(this._cfg?.strictMode),
     });
   }
@@ -395,6 +491,15 @@ export class Flutcom {
     return url + this._v;
   }
 
+  /** Resuelve URL relativa al basePath cuando el modo es `history` + cache-busting */
+  _resolveUrl(url) {
+    if (!url || url.startsWith('http') || url.startsWith('//')) return url;
+    const withBase = (this._routing === 'history' && !url.startsWith('/'))
+      ? `${this._basePath}${url.replace(/^\.\//, '')}`
+      : url;
+    return this._versionUrl(withBase);
+  }
+
   _fillConfigSlots() {
     if (!this._cfg) return;
     document.querySelectorAll('[data-fc-slot]').forEach(el => {
@@ -414,6 +519,5 @@ export class Flutcom {
   _wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 }
 
-// Propiedades estáticas conservadas por retrocompatibilidad
 Flutcom._HTML_ESCAPE_MAP = HTML_ESCAPE_MAP;
 Flutcom._HTML_ESCAPE_RE  = HTML_ESCAPE_RE;

@@ -1,8 +1,9 @@
-const { execSync }     = require('child_process');
+const { spawn }        = require('child_process');
 const fs               = require('fs');
 const path             = require('path');
 const { pathToFileURL } = require('url');
 const esbuild          = require('esbuild');
+const { prerenderRouteHtml } = require('./ssg');
 
 // ─── Asegurar Node.js en PATH (Windows) ──────────────────────────────────────
 if (process.platform === 'win32') {
@@ -82,6 +83,33 @@ function getDirStats(dirPath) {
     return { totalSize, fileCount };
 }
 
+/** Ejecuta Tailwind CLI directamente con Node.js (sin npx ni shell: true) */
+function runTailwindMinify(rootDir) {
+    return new Promise((resolve, reject) => {
+        const twCliEntry = path.join(rootDir, 'node_modules', '@tailwindcss', 'cli', 'dist', 'index.mjs');
+        const useNodeDirect = fs.existsSync(twCliEntry);
+
+        const cmd = useNodeDirect ? process.execPath : (process.platform === 'win32' ? 'npx.cmd' : 'npx');
+        const args = useNodeDirect
+            ? [twCliEntry, '-i', './src/input.css', '-o', './assets/vendor/tailwind/tailwind.css', '--minify']
+            : ['tailwindcss', '-i', './src/input.css', '-o', './assets/vendor/tailwind/tailwind.css', '--minify'];
+
+        const child = spawn(cmd, args, {
+            cwd: rootDir,
+            stdio: 'pipe',
+            shell: false,
+        });
+
+        let errOutput = '';
+        child.stderr.on('data', d => { errOutput += d.toString(); });
+        child.on('error', reject);
+        child.on('close', code => {
+            if (code === 0) resolve();
+            else reject(new Error(errOutput.trim() || `Tailwind exited with code ${code}`));
+        });
+    });
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // BUILD PROCESS
 // ════════════════════════════════════════════════════════════════════════════
@@ -95,31 +123,41 @@ function getDirStats(dirPath) {
     console.log(`  ${c.dim}Target directory: ${distDir}${c.reset}`);
     console.log();
 
-    // ── 1. Compilar Tailwind CSS para producción ────────────────────────────
-    console.log(`${c.bgMagenta}${c.bold} CSS ${c.reset} ${c.magenta}Compiling & minifying Tailwind CSS...${c.reset}`);
-    try {
-        execSync(
-            'npx tailwindcss -i ./src/input.css -o ./assets/vendor/tailwind/tailwind.css --minify',
-            { cwd: rootDir, stdio: 'pipe' }
-        );
-        const cssPath = path.join(rootDir, 'assets/vendor/tailwind/tailwind.css');
-        const cssSize = fs.existsSync(cssPath) ? fs.statSync(cssPath).size : 0;
-        console.log(`  ${c.green}✓${c.reset} CSS minified (${formatBytes(cssSize)})`);
-    } catch (err) {
-        console.error(`${c.red}✖ Failed to build Tailwind CSS:${c.reset}`, err.message);
-        process.exit(1);
-    }
-
-    // ── 2. Limpiar / Crear carpeta dist ──────────────────────────────────────
-    console.log(`${c.cyan}◆${c.reset} Preparing distribution folder...`);
+    // ── 1. Preparar carpeta dist limpia ──────────────────────────────────────
     if (fs.existsSync(distDir)) {
         fs.rmSync(distDir, { recursive: true, force: true });
     }
-    fs.mkdirSync(distDir, { recursive: true });
+    fs.mkdirSync(path.join(distDir, 'flutcom'), { recursive: true });
+
+    // ── 2. Compilar Tailwind CSS + Bundle JS (esbuild) EN PARALELO ───────────
+    console.log(`${c.bgMagenta}${c.bold} BUILD ${c.reset} ${c.magenta}Compiling Tailwind CSS & bundling Flutcom JS in parallel...${c.reset}`);
+    const bundleOut = path.join(distDir, 'flutcom', 'main.js');
+    try {
+        await Promise.all([
+            runTailwindMinify(rootDir),
+            esbuild.build({
+                entryPoints: [path.join(rootDir, 'flutcom', 'main.js')],
+                bundle: true,
+                minify: true,
+                format: 'esm',
+                target: ['es2020'],
+                sourcemap: false,
+                outfile: bundleOut,
+            }),
+        ]);
+        const cssPath = path.join(rootDir, 'assets/vendor/tailwind/tailwind.css');
+        const cssSize = fs.existsSync(cssPath) ? fs.statSync(cssPath).size : 0;
+        const jsSize  = fs.statSync(bundleOut).size;
+        console.log(`  ${c.green}✓${c.reset} CSS minified (${formatBytes(cssSize)})`);
+        console.log(`  ${c.green}✓${c.reset} Bundled ${c.bold}flutcom/main.js${c.reset} ${c.dim}(${formatBytes(jsSize)} minified, 0 runtime deps)${c.reset}`);
+    } catch (err) {
+        console.error(`${c.red}✖ Build compilation failed:${c.reset}`, err.message);
+        process.exit(1);
+    }
 
     // ── 3. Copiar recursos requeridos al dist ────────────────────────────────
+    console.log(`${c.cyan}◆${c.reset} Copying static assets...`);
     const itemsToCopy = [
-        { name: 'index.html',        type: 'file', optional: false },
         { name: 'flutcom.config.js', type: 'file', optional: false },
         { name: 'resources',         type: 'dir',  optional: false },
         { name: 'assets',            type: 'dir',  optional: false },
@@ -128,7 +166,6 @@ function getDirStats(dirPath) {
         { name: '.well-known',       type: 'dir',  optional: true  },
     ];
 
-    let copiedFiles = 0;
     for (const item of itemsToCopy) {
         const srcPath = path.join(rootDir, item.name);
         const destPath = path.join(distDir, item.name);
@@ -142,56 +179,97 @@ function getDirStats(dirPath) {
 
         if (item.type === 'dir') {
             const count = copyDirRecursive(srcPath, destPath);
-            copiedFiles += count;
             console.log(`  ${c.green}✓${c.reset} Copied ${c.bold}${item.name}/${c.reset} ${c.dim}(${count} files)${c.reset}`);
         } else {
             fs.copyFileSync(srcPath, destPath);
-            copiedFiles++;
             console.log(`  ${c.green}✓${c.reset} Copied ${c.bold}${item.name}${c.reset}`);
         }
     }
 
-    // ── 3.5. Empaquetar y minificar el motor Flutcom (1 solo archivo JS) ────
-    console.log(`${c.bgYellow}${c.bold} JS ${c.reset} ${c.yellow}Bundling & minifying Flutcom runtime with esbuild...${c.reset}`);
-    try {
-        const bundleOut = path.join(distDir, 'flutcom', 'main.js');
-        fs.mkdirSync(path.dirname(bundleOut), { recursive: true });
-        await esbuild.build({
-            entryPoints: [path.join(rootDir, 'flutcom', 'main.js')],
-            bundle: true,
-            minify: true,
-            format: 'esm',
-            target: ['es2020'],
-            sourcemap: false,
-            outfile: bundleOut,
-        });
-        const jsSize = fs.statSync(bundleOut).size;
-        copiedFiles++;
-        console.log(`  ${c.green}✓${c.reset} Bundled ${c.bold}flutcom/main.js${c.reset} ${c.dim}(${formatBytes(jsSize)} minified, 0 runtime deps)${c.reset}`);
-    } catch (err) {
-        console.error(`${c.red}✖ Failed to bundle Flutcom JS:${c.reset}`, err.message);
-        process.exit(1);
-    }
-
-    // ── 4. Generar sitemap.xml dinámico desde flutcom.config.js ─────────────
-    console.log(`${c.cyan}◆${c.reset} Generating sitemap.xml from routes...`);
+    // ── 4. Pre-renderizado Estático (SSG) + sitemap.xml dinámico ─────────────
+    console.log(`${c.cyan}◆${c.reset} Pre-rendering static HTML routes (SSG) & sitemap.xml...`);
     try {
         const configUrl = pathToFileURL(path.join(rootDir, 'flutcom.config.js')).href;
-        const { routes, site } = await import(configUrl);
+        const { routes, site, partials = {} } = await import(configUrl);
+
+        const shellHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+        const readIfExists = (rel) => {
+            if (!rel) return '';
+            const full = path.join(rootDir, rel);
+            return fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '';
+        };
+
+        const navbarHtml = readIfExists(partials.navbar);
+        const footerHtml = readIfExists(partials.footer);
+        const routeKeys  = Object.keys(routes);
+        const defaultKey = site.defaultView || routeKeys[0] || 'home';
+        const routing    = site.routing === 'history' ? 'history' : 'hash';
+
+        let prerenderedCount = 0;
+
+        for (const key of routeKeys) {
+            const raw = routes[key];
+            const routeMeta = typeof raw === 'string' ? { view: raw } : (raw || {});
+            const viewHtml = readIfExists(routeMeta.view || routeMeta.path);
+
+            // 1) Ruta por defecto → dist/index.html (depth 0)
+            if (key === defaultKey) {
+                const rootHtml = prerenderRouteHtml({
+                    shellHtml,
+                    routeKey: key,
+                    routeMeta,
+                    site,
+                    navbarHtml,
+                    footerHtml,
+                    viewHtml,
+                    routeKeys,
+                    depth: 0,
+                });
+                fs.writeFileSync(path.join(distDir, 'index.html'), rootHtml, 'utf8');
+                prerenderedCount++;
+            }
+
+            // 2) En modo history, generar además dist/<ruta>/index.html (depth 1)
+            if (routing === 'history') {
+                const subDir = path.join(distDir, key);
+                fs.mkdirSync(subDir, { recursive: true });
+                const subHtml = prerenderRouteHtml({
+                    shellHtml,
+                    routeKey: key,
+                    routeMeta,
+                    site,
+                    navbarHtml,
+                    footerHtml,
+                    viewHtml,
+                    routeKeys,
+                    depth: 1,
+                });
+                fs.writeFileSync(path.join(subDir, 'index.html'), subHtml, 'utf8');
+                prerenderedCount++;
+            }
+        }
+
+        // Si defaultKey no estaba en routes, asegurar copia de index.html
+        if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+            fs.copyFileSync(path.join(rootDir, 'index.html'), path.join(distDir, 'index.html'));
+        }
+
+        console.log(`  ${c.green}✓${c.reset} Pre-rendered ${c.bold}${prerenderedCount} HTML pages${c.reset} ${c.dim}(routing: ${routing})${c.reset}`);
+
+        // Generar sitemap.xml con URLs limpias (history) o hash
         const baseUrl = (site.url || '').replace(/\/$/, '');
         const today   = new Date().toISOString().split('T')[0];
 
         const urlEntries = [
-            // Raíz siempre incluida con prioridad máxima
             `  <url>\n    <loc>${baseUrl}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
-            // Una entrada por cada ruta pública
-            ...Object.keys(routes).map((key, i) => {
+            ...routeKeys.map((key, i) => {
                 const r = routes[key];
-                // Omitir rutas marcadas como noindex
                 const robots = typeof r === 'object' ? (r.robots || '') : '';
                 if (robots.includes('noindex')) return null;
+                if (routing === 'history' && key === defaultKey) return null;
                 const priority = i === 0 ? '0.9' : '0.8';
-                return `  <url>\n    <loc>${baseUrl}/#${key}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+                const loc = routing === 'history' ? `${baseUrl}/${key}/` : `${baseUrl}/#${key}`;
+                return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
             }).filter(Boolean),
         ];
 
@@ -202,22 +280,16 @@ function getDirStats(dirPath) {
             `</urlset>\n`;
 
         fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
-        // También actualizar la copia fuente para mantenerla en sync
         fs.writeFileSync(path.join(rootDir, 'sitemap.xml'), sitemapXml, 'utf8');
-        copiedFiles++;
-        console.log(`  ${c.green}✓${c.reset} Generated ${c.bold}sitemap.xml${c.reset} ${c.dim}(${Object.keys(routes).length + 1} URLs)${c.reset}`);
+        console.log(`  ${c.green}✓${c.reset} Generated ${c.bold}sitemap.xml${c.reset} ${c.dim}(${urlEntries.length} URLs)${c.reset}`);
     } catch (err) {
-        console.warn(`  ${c.yellow}⚠${c.reset} Could not auto-generate sitemap.xml: ${err.message}`);
-        // Fallback: copiar el sitemap.xml existente si lo hay
-        const sitemapSrc = path.join(rootDir, 'sitemap.xml');
-        if (fs.existsSync(sitemapSrc)) {
-            fs.copyFileSync(sitemapSrc, path.join(distDir, 'sitemap.xml'));
-            copiedFiles++;
-            console.log(`  ${c.green}✓${c.reset} Copied ${c.bold}sitemap.xml${c.reset} ${c.dim}(fallback)${c.reset}`);
+        console.warn(`  ${c.yellow}⚠${c.reset} SSG/sitemap warning: ${err.message}`);
+        if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+            fs.copyFileSync(path.join(rootDir, 'index.html'), path.join(distDir, 'index.html'));
         }
     }
 
-    // ── 4. Resumen final ────────────────────────────────────────────────────
+    // ── 5. Resumen final ────────────────────────────────────────────────────
     const duration = ((Date.now() - startTime) / 1000).toFixed(2);
     const { totalSize, fileCount } = getDirStats(distDir);
 

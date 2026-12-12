@@ -110,7 +110,12 @@ console.log(`${c.cyan}${deco}${c.reset}`);
     const localURL   = `http://localhost:${port}/`;
     const networkURL = `http://${localIP}:${port}/`;
 
-    console.log(`  ${c.bold}${c.green}Flutcom Framework${c.reset} ${c.dim}v1.0.3${c.reset}`);
+    const pkgVersion = (() => {
+        try { return require(path.join(__dirname, '..', 'package.json')).version; }
+        catch { return '1.7.0'; }
+    })();
+
+    console.log(`  ${c.bold}${c.green}Flutcom Framework${c.reset} ${c.dim}v${pkgVersion}${c.reset}`);
     console.log(`  ${c.dim}┃${c.reset} Author       ${c.magenta}yBlour${c.reset}`);
     console.log(`  ${c.dim}┃${c.reset} Environment  ${c.yellow}development (dev)${c.reset}`);
     console.log(`  ${c.dim}┃${c.reset} Local        ${c.cyan}${localURL}${c.reset}`);
@@ -121,11 +126,14 @@ console.log(`${c.cyan}${deco}${c.reset}`);
     console.log(`${c.dim}  Shortcuts: [o] open browser  [c] clear console  [q] quit${c.reset}`);
     console.log();
 
-    // ── A) Tailwind CSS (Watch Mode) ─────────────────────────────────────────
-    const tailwind = spawn(
-        'npx tailwindcss -i ./src/input.css -o ./assets/vendor/tailwind/tailwind.css --watch',
-        { stdio: 'pipe', shell: true }
-    );
+    // ── A) Tailwind CSS (Watch Mode con binario local directo) ───────────────
+    const twBinName = process.platform === 'win32' ? 'tailwindcss.cmd' : 'tailwindcss';
+    const localTw = path.join(__dirname, '..', 'node_modules', '.bin', twBinName);
+    const twCmd = fs.existsSync(localTw)
+        ? `"${localTw}" -i ./src/input.css -o ./assets/vendor/tailwind/tailwind.css --watch`
+        : 'npx tailwindcss -i ./src/input.css -o ./assets/vendor/tailwind/tailwind.css --watch';
+
+    const tailwind = spawn(twCmd, { stdio: 'pipe', shell: true });
     tailwind.stdout.on('data', (data) => {
         const text = data.toString().trim();
         if (text.includes('Done in')) {
@@ -141,9 +149,9 @@ console.log(`${c.cyan}${deco}${c.reset}`);
         }
     });
 
-    // ── B) Servidor Web con puerto dinámico ───────────────────────────────────
+    // ── B) Servidor Web con SPA fallback (-s) para rutas limpias (/ejemplos) ─
     const serve = spawn(
-        `npx serve . -p ${port}`,
+        `npx serve -s . -p ${port}`,
         { stdio: 'pipe', shell: true }
     );
     serve.stdout.on('data', (data) => {
