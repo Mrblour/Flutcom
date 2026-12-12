@@ -146,3 +146,4 @@ vite.config.ts.timestamp-*
 
 # Temporary planning notes
 pronto*.md
+.vscode/

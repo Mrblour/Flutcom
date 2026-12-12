@@ -13,8 +13,7 @@ y respetar al trabajar dentro del proyecto **Flutcom v1.4.1**.
 │   ├── architecture.md        → Normas arquitectónicas del framework
 │   ├── code-style.md          → Guía de estilo de código (HTML semántico y Vanilla JS)
 │   ├── design-system.md       → Sistema visual monocromático (estilo Vercel / Linear)
-│   ├── development-guidelines.md → Buenas prácticas de desarrollo, rutas y plugins
-│   └── communication.md       → Franqueza técnica directa (sin adulación, con soluciones y efectos)
+│   └── development-guidelines.md → Buenas prácticas de desarrollo, rutas y plugins
 ├── context/                   → Contexto que el agente DEBE conocer antes de actuar
 │   ├── project-overview.md    → Resumen del proyecto, misión y estado actual
 │   └── file-map.md            → Mapa completo de archivos críticos y su función
