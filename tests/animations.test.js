@@ -206,3 +206,4 @@ describe('Flutcom Native Plugin: Animations v1.5', () => {
     expect(container.querySelector('.reveal').classList.contains('active')).toBe(true);
   });
 });
+

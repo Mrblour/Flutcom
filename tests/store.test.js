@@ -1,27 +1,19 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { Flutcom } from '../flutcom/core.js';
 
 describe('Flutcom Reactive Store', () => {
-  function createStore() {
-    return {
-      _state: {},
-      _listeners: [],
-      get(key) { return this._state[key]; },
-      set(key, val) { 
-        this._state[key] = val; 
-        this._listeners.forEach(fn => fn(key, val, this._state)); 
-      },
-      subscribe(fn) { 
-        this._listeners.push(fn); 
-        return () => this.unsubscribe(fn); 
-      },
-      unsubscribe(fn) {
-        this._listeners = this._listeners.filter(listener => listener !== fn);
-      }
-    };
-  }
+  let store;
+
+  beforeEach(() => {
+    const app = new Flutcom({
+      site: { nombre: 'Test', defaultView: 'home' },
+      partials: {},
+      routes: { home: 'resources/views/public/home.html' },
+    });
+    store = app.store;
+  });
 
   it('guarda y lee valores primitivos correctamente', () => {
-    const store = createStore();
     store.set('usuario', 'Carlos');
     expect(store.get('usuario')).toBe('Carlos');
 
@@ -30,7 +22,6 @@ describe('Flutcom Reactive Store', () => {
   });
 
   it('notifica a los suscriptores cuando un valor cambia', () => {
-    const store = createStore();
     const listener = vi.fn();
 
     store.subscribe(listener);
@@ -41,7 +32,6 @@ describe('Flutcom Reactive Store', () => {
   });
 
   it('permite desuscribirse con la función retornada', () => {
-    const store = createStore();
     const listener = vi.fn();
 
     const unsubscribe = store.subscribe(listener);
@@ -54,7 +44,6 @@ describe('Flutcom Reactive Store', () => {
   });
 
   it('maneja estructuras de datos anidadas y objetos', () => {
-    const store = createStore();
     const perfil = { id: 101, roles: ['admin', 'editor'] };
 
     store.set('perfil', perfil);

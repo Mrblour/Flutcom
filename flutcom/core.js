@@ -32,20 +32,20 @@ export class Flutcom {
     site,
     partials,
     routes,
-    authRoutes  = {},
-    resources   = [],
-    plugins     = [],
+    authRoutes = {},
+    resources = [],
+    plugins = [],
   }) {
-    this._cfg      = site;
+    this._cfg = site;
     this._partials = partials;
-    this._routes   = { ...routes, ...authRoutes };
+    this._routes = { ...routes, ...authRoutes };
     this._external = resources;
-    this._default  = site.defaultView || 'home';
+    this._default = site.defaultView || 'home';
 
     this._hooks = {
-      beforeLeave : [],
-      beforeEnter : [],
-      afterEnter  : [],
+      beforeLeave: [],
+      beforeEnter: [],
+      afterEnter: [],
     };
 
     // ─── Estado Global Reactivo (Store) ───
@@ -53,17 +53,17 @@ export class Flutcom {
       _state: {},
       _listeners: [],
       get(key) { return this._state[key]; },
-      set(key, val) { 
+      set(key, val) {
         // Omitir notificación si el valor primitivo no cambió (evita renders innecesarios)
         // No aplica a objetos/arrays (referencia siempre diferente, no comparamos por valor)
         if (this._state[key] === val && typeof val !== 'object') return;
-        this._state[key] = val; 
-        this._listeners.forEach(fn => fn(key, val, this._state)); 
+        this._state[key] = val;
+        this._listeners.forEach(fn => fn(key, val, this._state));
       },
-      subscribe(fn) { 
-        this._listeners.push(fn); 
+      subscribe(fn) {
+        this._listeners.push(fn);
         // Retornamos una función para desuscribirse fácilmente
-        return () => this.unsubscribe(fn); 
+        return () => this.unsubscribe(fn);
       },
       unsubscribe(fn) {
         this._listeners = this._listeners.filter(listener => listener !== fn);
@@ -71,7 +71,7 @@ export class Flutcom {
     };
 
     this._guards = {};
-    this._404fn  = this._default404.bind(this);
+    this._404fn = this._default404.bind(this);
 
     // Caché global de componentes cargados
     this._componentCache = {};
@@ -87,7 +87,7 @@ export class Flutcom {
 
     // ─── Sistema de Plugins Nativos Flutcom ───
     // Lista de nombres de plugins declarados en flutcom.config.js
-    this._pluginNames   = plugins;
+    this._pluginNames = plugins;
     // Instancias activas de plugins cargados correctamente
     this._activePlugins = [];
   }
@@ -211,9 +211,9 @@ export class Flutcom {
     // para que el hook afterEnter en main.js pueda leerlos correctamente.
     return {
       ...r,
-      path        : r.view || r.path || '',
-      title       : r.title       || hash,
-      description : r.description || this._cfg?.descripcion || '',
+      path: r.view || r.path || '',
+      title: r.title || hash,
+      description: r.description || this._cfg?.descripcion || '',
     };
   }
 
@@ -416,21 +416,21 @@ export class Flutcom {
    */
   async _loadOnePlugin(name) {
     // Extensiones soportadas en orden de preferencia
-    const JS_EXTS   = ['.flutcom.js',   '.fc.js'];
+    const JS_EXTS = ['.flutcom.js', '.fc.js'];
     const JSON_EXTS = ['.flutcom.json', '.fc.json'];
 
     const base = `plugins/${name}/${name}`;
 
     // ─── 1. Detectar extensión JSON disponible ────────────────────
     let configData = null;
-    let jsonFound  = false;
+    let jsonFound = false;
 
     for (const ext of JSON_EXTS) {
       try {
         const res = await fetch(`${base}${ext}`);
         if (res.ok) {
           configData = await res.json();
-          jsonFound  = true;
+          jsonFound = true;
           break;
         }
       } catch { /* probar siguiente extensión */ }
@@ -452,7 +452,7 @@ export class Flutcom {
 
     // ─── 3. Detectar extensión JS disponible ─────────────────────
     let pluginModule = null;
-    let jsFound      = false;
+    let jsFound = false;
 
     for (const ext of JS_EXTS) {
       try {
@@ -515,9 +515,9 @@ export class Flutcom {
   async _mountComponents(rootEl) {
 
     // ─── Recopilar todos los elementos a procesar ──────────────────────────
-    const legacyEls     = [...rootEl.querySelectorAll('[fc-component]')];
-    const namedEls      = [...rootEl.querySelectorAll('flut-component[name]')];
-    const shorthandEls  = [...rootEl.querySelectorAll('*')].filter(el => {
+    const legacyEls = [...rootEl.querySelectorAll('[fc-component]')];
+    const namedEls = [...rootEl.querySelectorAll('flut-component[name]')];
+    const shorthandEls = [...rootEl.querySelectorAll('*')].filter(el => {
       const tag = el.tagName.toLowerCase();
       // Excluir tags reservados de layout — no son componentes
       return tag.startsWith('flut-') && tag !== 'flut-component' && !Flutcom.LAYOUT_TAGS.has(tag);
@@ -527,10 +527,10 @@ export class Flutcom {
     if (!allEls.length) return;
 
     for (const el of allEls) {
-      const tag   = el.tagName.toLowerCase();
-      let path    = '';
-      let props   = {};
-      const slot  = el.innerHTML; // contenido hijo → {{ slot }}
+      const tag = el.tagName.toLowerCase();
+      let path = '';
+      let props = {};
+      const slot = el.innerHTML; // contenido hijo → {{ slot }}
 
       // ─── 1. Shorthand: <flut-alert icon="..." title="..."> ──────────────
       if (tag.startsWith('flut-') && tag !== 'flut-component') {
@@ -540,7 +540,7 @@ export class Flutcom {
           props[name] = value;
         }
 
-      // ─── 2. Genérico: <flut-component name="alert" icon="..." title="...">
+        // ─── 2. Genérico: <flut-component name="alert" icon="..." title="...">
       } else if (tag === 'flut-component') {
         const compName = el.getAttribute('name');
         if (!compName) continue;
@@ -549,7 +549,7 @@ export class Flutcom {
           if (name !== 'name') props[name] = value;
         }
 
-      // ─── 3. Legacy: <div fc-component="..." fc-props='{...}'> ────────────
+        // ─── 3. Legacy: <div fc-component="..." fc-props='{...}'> ────────────
       } else {
         path = el.getAttribute('fc-component');
         const propsStr = el.getAttribute('fc-props');
@@ -563,7 +563,7 @@ export class Flutcom {
       if (this._componentCache[path] === undefined) {
         try {
           const vPath = this._versionUrl(path);
-          const res   = await fetch(vPath);
+          const res = await fetch(vPath);
           this._componentCache[path] = res.ok ? await res.text() : null;
         } catch {
           this._componentCache[path] = null;
@@ -649,7 +649,7 @@ export class Flutcom {
       if (!key) return;
 
       const isCheckbox = el.type === 'checkbox';
-      const isRadio    = el.type === 'radio';
+      const isRadio = el.type === 'radio';
 
       // Inicializar valor desde store
       const initialVal = this.store.get(key);
@@ -762,16 +762,16 @@ export class Flutcom {
       el.style.cursor = 'pointer';
       el.addEventListener('click', e => {
         // ── Modo estricto (site.strictMode: true) ───────────────────────────
-        // Solo permite llamadas de la forma: Flut.metodo(...) o Flut.metodo()
-        // Mitiga XSS si el contenido HTML proviene de una fuente no confiable.
+        // Ejecuta solo llamadas Flut.metodo(literales...) mediante parser propio,
+        // sin usar new Function() ni eval(), mitigando XSS en HTML externo.
         if (this._cfg?.strictMode) {
-          if (!/^Flut\.[a-zA-Z_$][a-zA-Z0-9_$]*\(.*\)$/.test(action.trim())) {
+          if (!this._execStrictFlutCall(action)) {
             console.warn(
               `[Flutcom] fc-click bloqueado por strictMode. ` +
-              `Solo se permiten llamadas Flut.metodo(). Acción: "${action}"`
+              `Solo se permiten llamadas Flut.metodo(literales). Acción: "${action}"`
             );
-            return;
           }
+          return;
         }
         try {
           new Function('e', 'Flut', 'app', action)(e, window.Flut, this);
@@ -780,6 +780,92 @@ export class Flutcom {
         }
       });
     });
+  }
+
+  /**
+   * Parser y ejecutor seguro para fc-click en strictMode.
+   * Acepta únicamente `Flut.<metodo>(arg1, arg2, ...)` con argumentos literales
+   * (strings con ' o ", números, booleanos, null, undefined). No usa eval/Function.
+   * @param {string} action
+   * @returns {boolean} true si la expresión fue válida (se haya encontrado o no el método)
+   */
+  _execStrictFlutCall(action) {
+    const match = /^\s*Flut\.([a-zA-Z_$][a-zA-Z0-9_$]*)\(([\s\S]*)\)\s*;?\s*$/.exec(action);
+    if (!match) return false;
+
+    const methodName = match[1];
+    const rawArgs = match[2].trim();
+    const args = [];
+
+    if (rawArgs.length > 0) {
+      let i = 0;
+      const len = rawArgs.length;
+      while (i < len) {
+        while (i < len && /\s/.test(rawArgs[i])) i++;
+        if (i >= len) break;
+
+        const ch = rawArgs[i];
+        if (ch === "'" || ch === '"') {
+          const quote = ch;
+          i++;
+          let str = '';
+          let closed = false;
+          while (i < len) {
+            const c = rawArgs[i];
+            if (c === '\\') {
+              i++;
+              if (i >= len) return false;
+              const esc = rawArgs[i];
+              if (esc === 'n') str += '\n';
+              else if (esc === 't') str += '\t';
+              else if (esc === 'r') str += '\r';
+              else str += esc;
+            } else if (c === quote) {
+              closed = true;
+              i++;
+              break;
+            } else {
+              str += c;
+            }
+            i++;
+          }
+          if (!closed) return false;
+          args.push(str);
+        } else {
+          const start = i;
+          while (i < len && rawArgs[i] !== ',' && !/\s/.test(rawArgs[i])) i++;
+          const token = rawArgs.slice(start, i);
+          if (token === 'true') args.push(true);
+          else if (token === 'false') args.push(false);
+          else if (token === 'null') args.push(null);
+          else if (token === 'undefined') args.push(undefined);
+          else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(token)) args.push(Number(token));
+          else return false;
+        }
+
+        while (i < len && /\s/.test(rawArgs[i])) i++;
+        if (i < len) {
+          if (rawArgs[i] !== ',') return false;
+          i++;
+          // No permitir coma colgante sin argumento siguiente
+          while (i < len && /\s/.test(rawArgs[i])) i++;
+          if (i >= len) return false;
+        }
+      }
+    }
+
+    const flut = window.Flut;
+    if (!flut || !Object.prototype.hasOwnProperty.call(flut, methodName) || typeof flut[methodName] !== 'function') {
+      return false;
+    }
+
+    try {
+      flut[methodName](...args);
+      return true;
+    } catch (err) {
+      console.warn('[Flutcom] Error ejecutando fc-click (strictMode):', action, err);
+      return true;
+    }
   }
 
   /**
@@ -827,11 +913,11 @@ export class Flutcom {
     const bar = document.contains(this._bar) ? this._bar : null;
     if (!bar) return;
     bar.style.transition = 'none';
-    bar.style.width      = '0%';
-    bar.style.opacity    = '1';
+    bar.style.width = '0%';
+    bar.style.opacity = '1';
     bar.getBoundingClientRect(); // force reflow
     bar.style.transition = 'width 0.4s ease';
-    bar.style.width      = '70%';
+    bar.style.width = '70%';
   }
 
   _progressEnd() {
@@ -839,7 +925,7 @@ export class Flutcom {
     if (!bar) return;
     bar.style.width = '100%';
     setTimeout(() => { bar.style.opacity = '0'; }, 250);
-    setTimeout(() => { bar.style.width   = '0%'; }, 600);
+    setTimeout(() => { bar.style.width = '0%'; }, 600);
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -861,9 +947,9 @@ export class Flutcom {
     });
     // Compatibilidad con IDs legacy
     const sitio = document.getElementById('sitio');
-    if (sitio && this._cfg.nombre)  sitio.textContent = this._cfg.nombre;
+    if (sitio && this._cfg.nombre) sitio.textContent = this._cfg.nombre;
     const pill = document.getElementById('app-version-pill');
-    if (pill  && this._cfg.version) pill.textContent  = `v${this._cfg.version}`;
+    if (pill && this._cfg.version) pill.textContent = `v${this._cfg.version}`;
   }
 
   /** Escapa entidades HTML para mitigar inyecciones de código (XSS) */
@@ -878,4 +964,4 @@ export class Flutcom {
 // ─── Mapa estático de escape HTML ───────────────────────────────────────────
 // Definido fuera de la clase para evitar re-creación en cada llamada (perf)
 Flutcom._HTML_ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-Flutcom._HTML_ESCAPE_RE  = /[&<>"']/g;
+Flutcom._HTML_ESCAPE_RE = /[&<>"']/g;

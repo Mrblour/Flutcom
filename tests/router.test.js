@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { Flutcom } from '../flutcom/core.js';
 
 describe('Flutcom Routing Logic', () => {
   const routes = {
@@ -10,31 +11,16 @@ describe('Flutcom Routing Logic', () => {
     ejemplos: 'resources/views/public/ejemplos.html',
   };
 
-  const defaultView = 'home';
-  const notFoundView = 'resources/views/public/404.html';
-
-  function resolveRoute(hash, configRoutes, fallback = defaultView) {
-    const targetHash = hash || fallback;
-    const r = configRoutes[targetHash];
-    if (!r) return null;
-    if (typeof r === 'string') {
-      return {
-        path: r,
-        title: targetHash.charAt(0).toUpperCase() + targetHash.slice(1),
-        description: '',
-      };
-    }
-    // Preservar todos los metadatos SEO en rutas ricas (v1.3.0)
-    return {
-      ...r,
-      path: r.view || r.path || '',
-      title: r.title || targetHash,
-      description: r.description || '',
-    };
+  function createApp(customRoutes = routes) {
+    return new Flutcom({
+      site: { nombre: 'FlutcomTest', defaultView: 'home', descripcion: 'Desc base' },
+      partials: {},
+      routes: customRoutes,
+    });
   }
 
   it('resuelve correctamente una ruta configurada en formato rico preservando metadatos SEO', () => {
-    const richRoutes = {
+    const app = createApp({
       catalogo: {
         view: 'resources/views/public/catalogo.html',
         title: 'Catálogo de Productos',
@@ -45,9 +31,9 @@ describe('Flutcom Routing Logic', () => {
         canonical: 'https://ejemplo.com/#catalogo',
         jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage' },
       },
-    };
+    });
 
-    const route = resolveRoute('catalogo', richRoutes);
+    const route = app._resolveRoute('catalogo');
     expect(route).not.toBeNull();
     expect(route.path).toBe('resources/views/public/catalogo.html');
     expect(route.title).toBe('Catálogo de Productos');
@@ -60,27 +46,30 @@ describe('Flutcom Routing Logic', () => {
   });
 
   it('resuelve correctamente una ruta configurada en formato rico', () => {
-    const route = resolveRoute('home', routes);
+    const app = createApp();
+    const route = app._resolveRoute('home');
     expect(route).not.toBeNull();
     expect(route.path).toBe('resources/views/public/home.html');
     expect(route.title).toBe('Home');
   });
 
   it('resuelve correctamente una ruta simple en formato string', () => {
-    const route = resolveRoute('ejemplos', routes);
+    const app = createApp();
+    const route = app._resolveRoute('ejemplos');
     expect(route).not.toBeNull();
     expect(route.path).toBe('resources/views/public/ejemplos.html');
     expect(route.title).toBe('Ejemplos');
   });
 
-  it('aplica la ruta por defecto cuando el hash está vacío', () => {
-    const route = resolveRoute('', routes);
-    expect(route).not.toBeNull();
-    expect(route.path).toBe('resources/views/public/home.html');
+  it('retorna null cuando el hash está vacío (el router aplica _default antes de resolver)', () => {
+    const app = createApp();
+    expect(app._resolveRoute('')).toBeNull();
+    expect(app._default).toBe('home');
   });
 
   it('retorna null para rutas inexistentes (manejado por el 404 handler)', () => {
-    const route = resolveRoute('ruta-fantasma-no-existe', routes);
+    const app = createApp();
+    const route = app._resolveRoute('ruta-fantasma-no-existe');
     expect(route).toBeNull();
   });
 });
