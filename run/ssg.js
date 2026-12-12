@@ -19,7 +19,7 @@ function replaceMetaTag(html, attrName, attrValue, content) {
   const safe = escapeHtmlAttr(content);
   const re = new RegExp(`(<meta\\s+[^>]*${attrName}="${attrValue}"[^>]*content=")[^"]*("[^>]*>)`, 'i');
   if (re.test(html)) {
-    return html.replace(re, `$1${safe}$2`);
+    return html.replace(re, (_, p1, p2) => `${p1}${safe}${p2}`);
   }
   return html.replace('</head>', `  <meta ${attrName}="${attrValue}" content="${safe}">\n</head>`);
 }
@@ -29,7 +29,7 @@ function replaceCanonical(html, href) {
   const safe = escapeHtmlAttr(href);
   const re = /(<link\s+[^>]*rel="canonical"[^>]*href=")[^"]*("[^>]*>)/i;
   if (re.test(html)) {
-    return html.replace(re, `$1${safe}$2`);
+    return html.replace(re, (_, p1, p2) => `${p1}${safe}${p2}`);
   }
   return html.replace('</head>', `  <link rel="canonical" href="${safe}">\n</head>`);
 }

@@ -191,6 +191,16 @@ describe('Flutcom SSG Pre-rendering & History Routing', () => {
 
       const missingFile = await get('/resources/views/no-existe.html');
       expect(missingFile.status).toBe(404);
+
+      // Seguridad OWASP: bloquear dotfiles (/.git, /.env) y package.json en dev
+      const gitHead = await get('/.git/HEAD');
+      expect(gitHead.status).toBe(404);
+
+      const pkgJson = await get('/package.json');
+      expect(pkgJson.status).toBe(404);
+
+      const envFile = await get('/.env');
+      expect(envFile.status).toBe(404);
     } finally {
       await new Promise(r => server.close(r));
     }

@@ -7,7 +7,7 @@
  *     SIN `cleanUrls` (nunca rompe fetch('/resources/views/.../home.html'))
  *   · Soporta directorios pre-renderizados SSG (`/ejemplos/` → `dist/ejemplos/index.html`)
  *   · SPA fallback a `index.html` únicamente para rutas limpias sin extensión (en modo dev)
- *   · Bloquea path traversal (`..`) fuera del rootDir
+ *   · Bloquea path traversal (`..`), dotfiles (`/.git`, `/.env`, `/.npmrc`) y métodos no GET/HEAD
  */
 
 const http = require('http');
@@ -34,6 +34,15 @@ const MIME_TYPES = {
   '.txt' : 'text/plain; charset=utf-8',
 };
 
+const BLOCKED_FILES = new Set([
+  'package.json',
+  'package-lock.json',
+  'update.md',
+  'update-security.md',
+  'croquis.md',
+  'alert.gpt.md',
+]);
+
 /**
  * Crea e inicia un servidor HTTP estático.
  * @param {{ rootDir: string, port: number, spaFallback?: boolean }} options
@@ -41,8 +50,21 @@ const MIME_TYPES = {
  */
 function startStaticServer({ rootDir, port, spaFallback = true }) {
   const resolvedRoot = path.resolve(rootDir);
+  const rootPrefix = process.platform === 'win32'
+    ? (resolvedRoot + path.sep).toLowerCase()
+    : (resolvedRoot + path.sep);
+  const rootExact = process.platform === 'win32'
+    ? resolvedRoot.toLowerCase()
+    : resolvedRoot;
 
   const server = http.createServer((req, res) => {
+    // Solo permitir métodos de lectura
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD' });
+      res.end('Method Not Allowed');
+      return;
+    }
+
     const rawUrl = req.url || '/';
     let pathname = '/';
     try {
@@ -53,10 +75,22 @@ function startStaticServer({ rootDir, port, spaFallback = true }) {
       return;
     }
 
+    // Bloquear segmentos ocultos (dotfiles como /.git, /.env, /.npmrc) salvo /.well-known
+    const segments = pathname.split('/').filter(Boolean);
+    const hasBlockedDotSegment = segments.some((seg, idx) =>
+      seg.startsWith('.') && !(idx === 0 && seg === '.well-known')
+    );
+    if (hasBlockedDotSegment || (segments.length === 1 && BLOCKED_FILES.has(segments[0].toLowerCase()))) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+      return;
+    }
+
     // Normalizar y prevenir path traversal fuera de resolvedRoot
     const relPath = pathname.replace(/^\/+/, '');
     let filePath = path.resolve(resolvedRoot, relPath);
-    if (filePath !== resolvedRoot && !filePath.startsWith(resolvedRoot + path.sep)) {
+    const checkPath = process.platform === 'win32' ? filePath.toLowerCase() : filePath;
+    if (checkPath !== rootExact && !checkPath.startsWith(rootPrefix)) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden');
       return;
@@ -68,7 +102,7 @@ function startStaticServer({ rootDir, port, spaFallback = true }) {
     }
 
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-      sendFile(res, filePath);
+      sendFile(res, filePath, req.method === 'HEAD');
       return;
     }
 
@@ -77,7 +111,7 @@ function startStaticServer({ rootDir, port, spaFallback = true }) {
     if (spaFallback && !hasExtension) {
       const indexFile = path.join(resolvedRoot, 'index.html');
       if (fs.existsSync(indexFile)) {
-        sendFile(res, indexFile);
+        sendFile(res, indexFile, req.method === 'HEAD');
         return;
       }
     }
@@ -92,13 +126,18 @@ function startStaticServer({ rootDir, port, spaFallback = true }) {
   });
 }
 
-function sendFile(res, filePath) {
+function sendFile(res, filePath, headOnly) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   res.writeHead(200, {
     'Content-Type': contentType,
     'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
   });
+  if (headOnly) {
+    res.end();
+    return;
+  }
   fs.createReadStream(filePath).pipe(res);
 }
 
