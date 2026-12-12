@@ -1,4 +1,4 @@
-# 🗂️ Mapa de Archivos — Flutcom v1.4.1
+# 🗂️ Mapa de Archivos — Flutcom v1.6.0
 
 > Referencia rápida de todos los archivos del proyecto y su función exacta.
 
@@ -23,7 +23,8 @@
 
 | Archivo | Función |
 | :--- | :--- |
-| `flutcom/core.js` | **⚠️ NO TOCAR.** Motor SPA: router por hash, carga de vistas/parciales, store reactivo, directivas `fc-*`, guards, barra de progreso y plugins. |
+| `flutcom/core.js` | **⚠️ NO TOCAR.** Orquestador delgado del motor SPA que conecta los 7 subsistemas de `flutcom/runtime/`. |
+| `flutcom/runtime/` | Subsistemas modulares: `security.js`, `store.js`, `router.js`, `components.js`, `directives.js`, `plugins.js`, `progress.js`. |
 | `flutcom/main.js` | **⚠️ Mínima modificación.** Arranca el framework, registra hooks globales (`afterEnter` con actualización dinámica de SEO), gestión de foco accesible. |
 | `flutcom/flut.js` | Helper global `window.Flut` (`go`, `set`, `get`, `watch`, `modal`, `toast`). Congelado con `Object.freeze` por seguridad. |
 | `flutcom/config.js` | Funciones tipadas `defineConfig()` y `definePlugin()` para autocompletado en IDEs. |

@@ -70,6 +70,9 @@ export function createFlutHelper(app) {
      * @returns {() => void}  Función para cancelar la suscripción
      */
     watch(key, fn) {
+      if (typeof app.store.subscribeKey === 'function') {
+        return /** @type {() => void} */ (app.store.subscribeKey(key, (newValue) => fn(newValue)));
+      }
       return /** @type {() => void} */ (app.store.subscribe((changedKey, newValue) => {
         if (changedKey === key) fn(newValue);
       }));

@@ -156,9 +156,11 @@ export interface FlutHelper {
 export interface FlutcomStore {
   _state: Record<string, any>;
   _listeners: Array<(key: string, value: any, state: Record<string, any>) => void>;
+  _keyListeners?: Map<string, Set<(value: any, key: string, state: Record<string, any>) => void>>;
   get<T = any>(key: string): T;
   set<T = any>(key: string, value: T): void;
   subscribe(fn: (key: string, value: any, state: Record<string, any>) => void): () => void;
+  subscribeKey?<T = any>(key: string, fn: (value: T, key: string, state: Record<string, any>) => void): () => void;
   unsubscribe(fn: Function): void;
 }
 
@@ -169,6 +171,7 @@ export interface FlutcomApp {
   store: FlutcomStore;
   _currentRoute?: RouteConfig;
   _viewCleanups?: Array<() => void>;
+  prefetch?(routeName: string): Promise<void>;
   on(event: 'beforeLeave' | 'beforeEnter' | 'afterEnter', fn: (viewName: string, contentEl?: HTMLElement) => void): FlutcomApp;
   guard(route: string, checkFn: () => boolean, fallbackRoute?: string): void;
   on404(fn: (contentEl: HTMLElement) => void): void;

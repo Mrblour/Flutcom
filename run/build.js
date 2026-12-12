@@ -2,6 +2,7 @@ const { execSync }     = require('child_process');
 const fs               = require('fs');
 const path             = require('path');
 const { pathToFileURL } = require('url');
+const esbuild          = require('esbuild');
 
 // ─── Asegurar Node.js en PATH (Windows) ──────────────────────────────────────
 if (process.platform === 'win32') {
@@ -120,11 +121,11 @@ function getDirStats(dirPath) {
     const itemsToCopy = [
         { name: 'index.html',        type: 'file', optional: false },
         { name: 'flutcom.config.js', type: 'file', optional: false },
-        { name: 'flutcom',           type: 'dir',  optional: false },
         { name: 'resources',         type: 'dir',  optional: false },
         { name: 'assets',            type: 'dir',  optional: false },
         { name: 'plugins',           type: 'dir',  optional: true  },
         { name: 'robots.txt',        type: 'file', optional: true  },
+        { name: '.well-known',       type: 'dir',  optional: true  },
     ];
 
     let copiedFiles = 0;
@@ -148,6 +149,28 @@ function getDirStats(dirPath) {
             copiedFiles++;
             console.log(`  ${c.green}✓${c.reset} Copied ${c.bold}${item.name}${c.reset}`);
         }
+    }
+
+    // ── 3.5. Empaquetar y minificar el motor Flutcom (1 solo archivo JS) ────
+    console.log(`${c.bgYellow}${c.bold} JS ${c.reset} ${c.yellow}Bundling & minifying Flutcom runtime with esbuild...${c.reset}`);
+    try {
+        const bundleOut = path.join(distDir, 'flutcom', 'main.js');
+        fs.mkdirSync(path.dirname(bundleOut), { recursive: true });
+        await esbuild.build({
+            entryPoints: [path.join(rootDir, 'flutcom', 'main.js')],
+            bundle: true,
+            minify: true,
+            format: 'esm',
+            target: ['es2020'],
+            sourcemap: false,
+            outfile: bundleOut,
+        });
+        const jsSize = fs.statSync(bundleOut).size;
+        copiedFiles++;
+        console.log(`  ${c.green}✓${c.reset} Bundled ${c.bold}flutcom/main.js${c.reset} ${c.dim}(${formatBytes(jsSize)} minified, 0 runtime deps)${c.reset}`);
+    } catch (err) {
+        console.error(`${c.red}✖ Failed to bundle Flutcom JS:${c.reset}`, err.message);
+        process.exit(1);
     }
 
     // ── 4. Generar sitemap.xml dinámico desde flutcom.config.js ─────────────
