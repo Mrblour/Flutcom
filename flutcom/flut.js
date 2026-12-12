@@ -16,6 +16,7 @@
  *   Flut.modal('id').close()        → Cierra un modal
  *   Flut.toast('Mensaje')           → Muestra una notificación toast
  *   Flut.toast('Mensaje', 'error')  → Toast de tipo error / success / warning
+ *   Flut.animate(el, kf, opts)      → Animación nativa (Web Animations API) con cleanup automático
  * ════════════════════════════════════════════════════════════════
  */
 
@@ -144,6 +145,71 @@ export function createFlutHelper(app) {
       document.dispatchEvent(new CustomEvent('fc-toast', {
         detail: { message, type, duration },
       }));
+    },
+
+
+    // ─── Animaciones Nativas (Web Animations API) ──────────────────────────
+
+    /**
+     * Anima un elemento usando la Web Animations API nativa (0 KB de dependencias).
+     * - Respeta `prefers-reduced-motion`: no ejecuta bucles y salta al estado final en animaciones finitas.
+     * - Se cancela automáticamente al cambiar de vista vía `app._viewCleanups`.
+     *
+     * @param {Element | string | null} target  Elemento DOM o selector CSS
+     * @param {Keyframe[] | PropertyIndexedKeyframes} keyframes  Fotogramas de la animación
+     * @param {number | KeyframeAnimationOptions} [options]      Duración o configuración WAAPI
+     * @returns {Animation | null}
+     */
+    animate(target, keyframes, options) {
+      const el = typeof target === 'string' ? document.querySelector(target) : target;
+      if (!el) return null;
+
+      const opts = typeof options === 'number' ? { duration: options } : (options || {});
+      const isReduced =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (isReduced) {
+        // No ejecutar bucles infinitos bajo reduced-motion
+        if (opts.iterations === Infinity) return null;
+
+        // Para animaciones finitas, aplicar directamente el último fotograma
+        if ('style' in el && keyframes) {
+          const style = /** @type {HTMLElement} */ (el).style;
+          if (Array.isArray(keyframes) && keyframes.length > 0) {
+            const last = keyframes[keyframes.length - 1];
+            for (const [prop, val] of Object.entries(last)) {
+              if (prop !== 'offset' && prop !== 'easing' && prop !== 'composite' && val !== undefined) {
+                style[/** @type {any} */ (prop)] = String(val);
+              }
+            }
+          } else if (typeof keyframes === 'object') {
+            for (const [prop, val] of Object.entries(keyframes)) {
+              if (prop !== 'offset' && prop !== 'easing' && prop !== 'composite' && val !== undefined) {
+                const finalVal = Array.isArray(val) ? val[val.length - 1] : val;
+                if (finalVal !== undefined) {
+                  style[/** @type {any} */ (prop)] = String(finalVal);
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      if (typeof el.animate !== 'function') return null;
+
+      const anim = el.animate(keyframes, options);
+
+      // Registrar limpieza automática al navegar a otra vista
+      if (Array.isArray(app._viewCleanups)) {
+        app._viewCleanups.push(() => {
+          try { anim.cancel(); } catch { /* noop */ }
+        });
+      }
+
+      return anim;
     },
   };
 

@@ -139,6 +139,15 @@ export interface FlutHelper {
   };
   /** Muestra una notificación toast */
   toast(message: string, type?: 'info' | 'success' | 'error' | 'warning', duration?: number): void;
+  /**
+   * Anima un elemento usando la Web Animations API nativa con soporte para
+   * `prefers-reduced-motion` y limpieza automática al cambiar de vista.
+   */
+  animate(
+    target: Element | string | null,
+    keyframes: Keyframe[] | PropertyIndexedKeyframes,
+    options?: number | KeyframeAnimationOptions
+  ): Animation | null;
 }
 
 /**
@@ -159,6 +168,7 @@ export interface FlutcomStore {
 export interface FlutcomApp {
   store: FlutcomStore;
   _currentRoute?: RouteConfig;
+  _viewCleanups?: Array<() => void>;
   on(event: 'beforeLeave' | 'beforeEnter' | 'afterEnter', fn: (viewName: string, contentEl?: HTMLElement) => void): FlutcomApp;
   guard(route: string, checkFn: () => boolean, fallbackRoute?: string): void;
   on404(fn: (contentEl: HTMLElement) => void): void;

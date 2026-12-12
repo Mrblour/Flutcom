@@ -7,9 +7,9 @@
 <div align="center">
 
 [![License](https://img.shields.io/badge/License-MIT-111827.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.1-0284c7.svg)](#)
+[![Version](https://img.shields.io/badge/version-1.5.0-0284c7.svg)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-3178c6.svg?logo=typescript&logoColor=white)](#)
-[![Tests](https://img.shields.io/badge/Tests-14%20passed-22c55e.svg?logo=vitest&logoColor=white)](#)
+[![Tests](https://img.shields.io/badge/Tests-22%20passed-22c55e.svg?logo=vitest&logoColor=white)](#)
 [![Vanilla JS](https://img.shields.io/badge/Vanilla-ES%20Modules-eab308.svg)](#)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8.svg)](#)
 [![Live Demo](https://img.shields.io/badge/Demo-GitHub%20Pages-22c55e.svg?logo=github&logoColor=white)](https://mrblour.github.io/Flutcom/)
@@ -44,7 +44,9 @@ Modern web frameworks often require hundreds of megabytes of `node_modules`, com
 
 ---
 
-## Key Features in v1.4.1
+## Key Features in v1.5.0
+
+- 🎬 **Native Animation Engine (`Flut.animate` + Animations v1.5)**: Zero-dependency Web Animations API wrapper with automatic SPA cleanup (`_viewCleanups`), WCAG 2.3.3 `prefers-reduced-motion` support, and content-safe scroll reveals (`fc-anim-ready`).
 
 - 🛡️ **Cybersecurity Hardened**: Content Security Policy (CSP), frozen public API with `Object.freeze(window.Flut)`, and optional `strictMode` for `fc-click`.
 - 🔍 **Dynamic SEO & Schema.org Engine**: Automatically updates document title, canonical URLs, Open Graph, Twitter Cards, and Google Rich Snippets (`application/ld+json`) per view.
@@ -81,7 +83,7 @@ npm run dev
 | `npm run build` | Compiles Tailwind, generates dynamic `sitemap.xml`, and packages production assets into `dist/`. |
 | `npm run preview` | Serves the production `dist/` build locally for verification. |
 | `npm run check` | Runs static TypeScript type checking (`tsc --noEmit`) with complete IntelliSense support. |
-| `npm test` | Runs the full Vitest automated test suite (14 unit tests covering router, store, and helpers). |
+| `npm test` | Runs the full Vitest automated test suite (22 unit tests covering router, store, animations, and helpers). |
 
 ---
 

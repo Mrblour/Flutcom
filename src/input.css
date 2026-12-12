@@ -84,12 +84,4 @@
     display: block;
     max-width: 100%;
   }
-
-  /* Desactivar animaciones si el usuario lo prefiere */
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
 }

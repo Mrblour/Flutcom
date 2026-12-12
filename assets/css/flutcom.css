@@ -51,3 +51,22 @@ flut-content,
 flut-footer {
   display: block;
 }
+
+/* ─── Accessibility: Reduced Motion (WCAG 2.3.3) ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  /* Detener animaciones decorativas limpiamente: sin jitter y sin desaparecer */
+  *:not([data-motion="essential"]):not(.animate-spin),
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Reveal: solo un fundido corto, sin zoom ni desplazamiento */
+  .reveal,
+  .reveal-group > *,
+  [data-animate] {
+    transform: none !important;
+    transition: opacity 0.3s linear !important;
+  }
+}
