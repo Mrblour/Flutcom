@@ -1,4 +1,6 @@
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-800 border border-zinc-200">
-  <i class="{{ icon }} text-xs"></i>
-  <span>{{ text }}</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-800 border border-zinc-200 {{ class | }}">
+  {{#if icon}}
+    <i class="{{ icon }} text-xs"></i>
+  {{/if}}
+  <span>{{ text }}{{ slot }}</span>
 </span>

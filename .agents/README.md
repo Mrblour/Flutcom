@@ -2,7 +2,7 @@
 
 Esta carpeta centraliza toda la configuración, contexto, reglas y habilidades
 que cualquier Agente de IA (Antigravity, Copilot, Cursor, Claude Code, etc.) debe leer
-y respetar al trabajar dentro del proyecto **Flutcom v1.4.1**.
+y respetar al trabajar dentro del proyecto **Flutcom v1.8.0**.
 
 ## Estructura
 
@@ -20,22 +20,22 @@ y respetar al trabajar dentro del proyecto **Flutcom v1.4.1**.
 └── skills/                    → Flujos de trabajo reutilizables paso a paso
     ├── add-route.md           → Cómo añadir una nueva ruta/vista (SEO híbrido)
     ├── create-plugin.md       → Cómo crear un plugin modular desde cero
-    ├── create-component.md    → Motor v2: tags (<flut-*>) y slots ({{ slot }})
-    └── reactive-directives.md → Directivas reactivas Zero-JS (fc-model, fc-bind, etc.)
+    ├── create-component.md    → Motor v3: tags (<flut-*>), defaults ({{ prop | val }}), {{#if}} y slots nombrados
+    └── reactive-directives.md → Directivas reactivas v1.8 (fc-model, fc-bind, fc-for, fc-class, fc-attr-*, dot-notation)
 ```
 
-## Capacidades Arquitectónicas del Framework (v1.4.1)
+## Capacidades Arquitectónicas del Framework (v1.8.0)
 
 Los agentes deben tener en cuenta las siguientes capacidades:
 
 1. **Tags de Layout Nativos (`Flutcom.LAYOUT_TAGS`)**:
    - `index.html` utiliza `<flut-navbar>`, `<flut-main>` y `<flut-footer>`.
    - El motor protege estos tags para que no sean eliminados ni tratados como componentes estándar.
-2. **Motor de Componentes v2 con Slots**:
+2. **Motor de Componentes v3 + Expansión SSG**:
    - Tags directos: `<flut-alert ...>`, `<flut-card ...>` o genéricos `<flut-component name="..." />`.
-   - Soporte de slots dinámicos vía `{{ slot }}` y propiedades `{{ prop }}` sin dependencias.
-3. **Directivas Reactivas en HTML (Zero JS)**:
-   - `fc-model`, `fc-bind`, `fc-show` (con soporte para condición negada `!`), `fc-go`, `fc-toggle`, `fc-click`.
+   - Props con valor por defecto `{{ prop | fallback }}`, bloques condicionales `{{#if prop}}...{{/if}}` y slots nombrados `slot="footer"` → `{{ slot:footer }}`, pre-compilados en `npm run build` (0 `fetch()` en producción).
+3. **Directivas Reactivas en HTML v1.8 (Zero JS)**:
+   - *Dot-notation* (`usuario.perfil.nombre`), `fc-model`, `fc-bind`, `fc-show`, `fc-class`, `fc-attr-*` (con filtro OWASP), `fc-for` (con escape XSS), `fc-go`, `fc-toggle`, `fc-click`.
 4. **Helper Global `window.Flut`**:
    - Métodos unificados: `Flut.go()`, `Flut.set()`, `Flut.get()`, `Flut.watch()`, `Flut.modal()`, `Flut.toast()`.
    - Protegido contra manipulación externa con `Object.freeze(Flut)`.
@@ -53,7 +53,7 @@ Los agentes deben tener en cuenta las siguientes capacidades:
    - Encabezado CSP estricto en `index.html`.
    - Soporte para `site.strictMode: true` en `fc-click` que restringe llamadas a métodos seguros de `Flut.*()`.
 9. **Suite de Pruebas Automatizadas**:
-   - 14 tests unitarios en Vitest ejecutables con `npm test`.
+   - 54 tests unitarios en Vitest (9 archivos) ejecutables con `npm test`.
 10. **Sistema de Plugins Nativos Zero-Code (`plugins/<nombre>/`)**:
     - Par obligatorio: `<nombre>.flutcom.js` + `<nombre>.flutcom.json`.
     - Carga paralela con `Promise.all` para arranque ultra-rápido.

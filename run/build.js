@@ -199,11 +199,12 @@ function runTailwindMinify(rootDir) {
             return fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '';
         };
 
-        const navbarHtml = readIfExists(partials.navbar);
-        const footerHtml = readIfExists(partials.footer);
-        const routeKeys  = Object.keys(routes);
-        const defaultKey = site.defaultView || routeKeys[0] || 'home';
-        const routing    = site.routing === 'history' ? 'history' : 'hash';
+        const navbarHtml    = readIfExists(partials.navbar);
+        const footerHtml    = readIfExists(partials.footer);
+        const componentsDir = path.join(rootDir, 'resources', 'components');
+        const routeKeys     = Object.keys(routes);
+        const defaultKey    = site.defaultView || routeKeys[0] || 'home';
+        const routing       = site.routing === 'history' ? 'history' : 'hash';
 
         let prerenderedCount = 0;
 
@@ -224,6 +225,7 @@ function runTailwindMinify(rootDir) {
                     viewHtml,
                     routeKeys,
                     depth: 0,
+                    componentsDir,
                 });
                 fs.writeFileSync(path.join(distDir, 'index.html'), rootHtml, 'utf8');
                 prerenderedCount++;
@@ -243,6 +245,7 @@ function runTailwindMinify(rootDir) {
                     viewHtml,
                     routeKeys,
                     depth: 1,
+                    componentsDir,
                 });
                 fs.writeFileSync(path.join(subDir, 'index.html'), subHtml, 'utf8');
                 prerenderedCount++;

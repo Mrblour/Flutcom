@@ -149,8 +149,16 @@ export function createFlutHelper(app) {
      * @param {number} [duration=3500]    Duración en milisegundos
      */
     toast(message, type = 'info', duration = 3500) {
+      const validTypes = new Set(['info', 'success', 'error', 'warning']);
+      let finalMsg = message;
+      let finalType = type;
+      // Soportar llamadas legacy con argumentos invertidos: Flut.toast('success', 'Mensaje')
+      if (validTypes.has(message) && typeof type === 'string' && !validTypes.has(type)) {
+        finalType = /** @type {'info'|'success'|'error'|'warning'} */ (message);
+        finalMsg = type;
+      }
       document.dispatchEvent(new CustomEvent('fc-toast', {
-        detail: { message, type, duration },
+        detail: { message: finalMsg, type: finalType, duration },
       }));
     },
 

@@ -35,8 +35,7 @@
         <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#eaeaea] text-xs font-mono text-[#444444]">
           <span class="text-[#888888] select-none">$</span>
           <span>npm run dev</span>
-          <button type="button" 
-            onclick="navigator.clipboard.writeText('npm run dev'); this.innerHTML='<i class=\'bi bi-check2\'></i>'; setTimeout(() => this.innerHTML='<i class=\'bi bi-clipboard\'></i>', 1800)" 
+          <button id="copy-dev-cmd" type="button"
             class="text-[#888888] hover:text-black transition-colors cursor-pointer ml-1" title="Copiar comando">
             <i class="bi bi-clipboard"></i>
           </button>
@@ -60,7 +59,7 @@
       </a>
 
       <!-- Card 2: Components -->
-      <div class="p-5 rounded-xl bg-white border border-[#eaeaea] hover:border-black transition-colors">
+      <div fc-go="ejemplos" class="p-5 rounded-xl bg-white border border-[#eaeaea] hover:border-black transition-colors">
         <div class="text-black font-semibold text-sm mb-1 flex items-center justify-between">
           <span>Modular UI</span>
           <i class="bi bi-box text-xs text-[#888888]"></i>
@@ -92,6 +91,7 @@
     let count = 0;
     const btn = document.getElementById('counter-btn');
     const val = document.getElementById('counter-val');
+    const copyBtn = document.getElementById('copy-dev-cmd');
 
     if (btn && val) {
       btn.onclick = () => {
@@ -100,6 +100,16 @@
         if (window.Flut) {
           window.Flut.set('starterCount', count);
         }
+      };
+    }
+
+    if (copyBtn && navigator.clipboard) {
+      copyBtn.onclick = () => {
+        navigator.clipboard.writeText('npm run dev');
+        copyBtn.innerHTML = '<i class="bi bi-check2"></i>';
+        setTimeout(() => {
+          copyBtn.innerHTML = '<i class="bi bi-clipboard"></i>';
+        }, 1800);
       };
     }
   })();

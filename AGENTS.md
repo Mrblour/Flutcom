@@ -9,7 +9,7 @@
 ## Resumen Rápido
 
 **Flutcom** es un micro-framework SPA para sitios estáticos basado en **Vanilla JS (ES Modules)**
-con enrutamiento por hash o History API + SSG, sin dependencias de runtime (versión actual: `v1.7.0`).
+con enrutamiento por hash o History API + SSG, sin dependencias de runtime (versión actual: `v1.8.0`).
 
 ## Archivos clave
 
@@ -22,7 +22,7 @@ con enrutamiento por hash o History API + SSG, sin dependencias de runtime (vers
 | `flutcom/flut.js` | Helper global `window.Flut` (`go`, `set`, `get`, `watch`, `modal`, `toast`) |
 | `resources/views/` | Vistas HTML inyectadas dinámicamente en `<flut-main>` |
 | `resources/partials/` | Header (`<flut-navbar>`) y footer (`<flut-footer>`) persistentes |
-| `resources/components/` | Componentes modulares con tags `<flut-*>` y slots `{{ slot }}` |
+| `resources/components/` | Componentes modulares v3 (`<flut-*>`, `{{ prop \| default }}`, `{{#if}}`, `slot="nombre"`) |
 | `plugins/` | Extensiones JS modulares |
 | `types/flutcom.d.ts` | Definiciones TypeScript para configuración, rutas y plugins |
 
