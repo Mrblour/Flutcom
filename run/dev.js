@@ -68,48 +68,29 @@ function openBrowser(url) {
 
 clearConsole();
 console.log();
-const deco = `░░░░░░░░░░░▒░░░░▒░░░░░░░░░░░░░
-░░░░░░░░░░▒▒░░░░▒▒░░░░░░░░░░░░
-░░░░░░░░▒▒▒▒░░░░▒▒▒▒░░░░░░░░░░
-░░░░░░░▒▒▒▒▒░░░░▒▒▒▒▒░░░░░░░░░
-░▒░░░░░▒▒▒▒▒░░░░▒▒▒▒▒░░░░░▒░░░
-░▒▒░░░▒▒▒▒▒▒░░░░▒▒▒▒▒▒░░░▒▒░░░
-░▒▒▒░▒▒▒▒▒▒▒░░░▒▒▒▒▒▒▒▒░▒▒▒░░░   ███████╗██╗     ██╗   ██╗████████╗ ██████╗ ██████╗ ███╗   ███╗
-░░▒▒▒░░░░░░▒▒▒▒▒▒▒▒░░░░▒▒▒▒░░░   ██╔════╝██║     ██║   ██║╚══██╔══╝██╔════╝██╔═══██╗████╗ ████║
-░░░▒░░░░▒▒▒▒▒▒▒▒▒▒░░░░░▒▒▒░░░░   █████╗  ██║     ██║   ██║   ██║   ██║     ██║   ██║██╔████╔██║
-░░▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░░▒▒▒▒▒▒░░░░░   ██╔══╝  ██║     ██║   ██║   ██║   ██║     ██║   ██║██║╚██╔╝██║
-░▒▒▒▒▒▒▒▒▒▒▒░░░░▒▒▒▒▒▒▒▒▒▒░░░░   ██║     ███████╗╚██████╔╝   ██║   ╚██████╗╚██████╔╝██║ ╚═╝ ██║
-░▒▒▒▒▒▒▒▒▒▒░░░░░▒▒▒▒▒▒▒▒▒▒░░░░   ╚═╝     ╚══════╝ ╚═════╝    ╚═╝    ╚═════╝ ╚═════╝ ╚═╝     ╚═╝
-▒▒▒▒▒▒▒▒░░░░░░░░░░░▒▒▒▒▒▒▒▒░░░
-▒▒▒▒▒▒░░░░░░░▒▒▒░░░░░▒▒▒▒▒▒░░░
-░▒▒░░░░░░░░░▒▒▒▒▒░░░░░░░▒▒░░░░
-░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-░░░░░░░░░░░▒▒░░░▒▒░░░░░░░░░░░░
-░░░░░░░░░░░░▒▒▒▒▒░░░░░░░░░░░░░
-░░░░░░░░░░░░░▒▒▒░░░░░░░░░░░░░░`;
-console.log(`${c.cyan}${deco}${c.reset}`);
 
 (async () => {
-    const rootDir  = path.resolve(__dirname, '..');
-    const port     = await findFreePort(3000);
-    const localIP  = getLocalIP();
+    const rootDir    = path.resolve(__dirname, '..');
+    const port       = await findFreePort(3000);
+    const localIP    = getLocalIP();
     const localURL   = `http://localhost:${port}/`;
     const networkURL = `http://${localIP}:${port}/`;
 
     const pkgVersion = (() => {
         try { return require(path.join(rootDir, 'package.json')).version; }
-        catch { return '1.7.0'; }
+        catch { return '1.8.0'; }
     })();
 
-    console.log(`  ${c.bold}${c.green}Flutcom Framework${c.reset} ${c.dim}v${pkgVersion}${c.reset}`);
-    console.log(`  ${c.dim}┃${c.reset} Author       ${c.magenta}yBlour${c.reset}`);
-    console.log(`  ${c.dim}┃${c.reset} Environment  ${c.yellow}development (dev)${c.reset}`);
-    console.log(`  ${c.dim}┃${c.reset} Local        ${c.cyan}${localURL}${c.reset}`);
-    console.log(`  ${c.dim}┃${c.reset} Network      ${c.cyan}${networkURL}${c.reset}`);
+    console.log(`  ${c.bold}${c.cyan}⚡ FLUTCOM${c.reset} ${c.dim}v${pkgVersion}${c.reset}  ${c.bgGreen}${c.bold} DEV ${c.reset}`);
     console.log();
-    console.log(`${prefix} ${c.dim}Starting background services...${c.reset}`);
+    console.log(`  ${c.green}➜${c.reset}  ${c.bold}Local:${c.reset}     ${c.cyan}${localURL}${c.reset}`);
+    console.log(`  ${c.green}➜${c.reset}  ${c.bold}Network:${c.reset}   ${c.dim}${networkURL}${c.reset}`);
+    console.log(`  ${c.green}➜${c.reset}  ${c.bold}DevIsland:${c.reset} ${c.dim}active (errors, store & routes)${c.reset}`);
+    if (port !== 3000) {
+        console.log(`  ${c.yellow}➜${c.reset}  ${c.bold}Port:${c.reset}      ${c.yellow}3000 busy — using ${port}${c.reset}`);
+    }
     console.log();
-    console.log(`${c.dim}  Shortcuts: [o] open browser  [c] clear console  [q] quit${c.reset}`);
+    console.log(`  ${c.dim}Shortcuts: [o] browser  [c] clear  [q] quit${c.reset}`);
     console.log();
 
     // ── A) Tailwind CSS (Watch Mode directo con Node.js, sin shell: true) ────
@@ -121,25 +102,18 @@ console.log(`${c.cyan}${deco}${c.reset}`);
     tailwind.stdout.on('data', (data) => {
         const text = data.toString().trim();
         if (text.includes('Done in')) {
-            console.log(`${c.bgMagenta}${c.bold} CSS ${c.reset} ${c.magenta}Styles compiled successfully${c.reset}`);
+            console.log(`  ${c.green}✓${c.reset} ${c.dim}Tailwind CSS listo${c.reset}`);
         }
     });
     tailwind.stderr.on('data', (data) => {
         const text = data.toString().trim();
-        if (text.includes('Rebuilding')) {
-            console.log(`${c.bgYellow}${c.bold} WAIT ${c.reset} ${c.yellow}Rebuilding CSS...${c.reset}`);
-        } else if (text.includes('Done')) {
-            console.log(`${c.bgMagenta}${c.bold} CSS ${c.reset} ${c.magenta}Styles updated.${c.reset}`);
+        if (text.includes('Done')) {
+            console.log(`  ${c.green}✓${c.reset} ${c.dim}Tailwind CSS actualizado${c.reset}`);
         }
     });
 
     // ── B) Servidor HTTP nativo con SPA fallback + Dev Island (solo en dev) ─
     const httpServer = await startStaticServer({ rootDir, port, spaFallback: true, devIsland: true });
-    console.log(`${c.bgGreen}${c.bold} SERVER ${c.reset} ${c.green}Ready → ${localURL}${c.reset}`);
-    if (port !== 3000) {
-        console.log(`${c.bgYellow}${c.bold} INFO ${c.reset} ${c.yellow}Port 3000 was busy — using port ${port}${c.reset}`);
-    }
-    console.log();
 
     // ── C) Atajos de Teclado Interactivos ────────────────────────────────────
     if (process.stdin.isTTY) {
