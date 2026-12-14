@@ -1,22 +1,27 @@
-<header class="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-zinc-200/70">
+<header class="w-full bg-white">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
 
-    <!-- Logo & Brand (Logo natural en negro, sin invert) -->
-    <a href="#home" data-view="home" class="flex items-center gap-2.5 text-zinc-900 no-underline hover:opacity-80 transition-opacity">
+    <!-- Brand & Version -->
+    <a href="#home" data-view="home"
+      class="flex items-center gap-2.5 text-zinc-900 no-underline hover:opacity-80 transition-opacity">
       <img src="assets/img/flutcom.svg" alt="Flutcom Logo" class="w-6 h-6 object-contain" />
-      <span class="font-bold text-base tracking-tight text-zinc-900">Flutcom</span>
-      <span class="text-[11px] font-medium text-zinc-500 bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 rounded-md">v<span data-fc-slot="version">1.8.0</span></span>
+      <span class="font-bold text-base tracking-tight text-zinc-900" data-fc-slot="nombre">Flutcom</span>
+      <span class="text-[11px] font-medium text-zinc-500 bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 rounded-md">
+        v<span data-fc-slot="version">1.8.0</span>
+      </span>
     </a>
 
-    <!-- Navigation Links -->
-    <nav class="flex items-center gap-6 text-sm font-medium text-zinc-600">
-      <a href="#home" data-view="home" class="text-zinc-600 hover:text-black transition-colors">
+    <!-- Main Navigation -->
+    <nav aria-label="Main navigation" class="flex items-center gap-5 sm:gap-6 text-sm font-medium text-zinc-600">
+      <a href="#home" data-view="home" class="text-zinc-600 hover:text-black transition-colors no-underline">
         Home
       </a>
-      <a href="#ejemplos" data-view="ejemplos" class="text-zinc-600 hover:text-black transition-colors">
-        Ejemplos
+      <a href="https://mrblour.github.io/doc-flutcom/#docs" target="_blank" rel="noopener noreferrer"
+        class="text-zinc-600 hover:text-black transition-colors no-underline">
+        Docs
       </a>
-      <a href="https://github.com/Mrblour/Flutcom" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-900 transition-colors flex items-center gap-1.5">
+      <a href="https://github.com/Mrblour/Flutcom" target="_blank" rel="noopener noreferrer"
+        class="text-zinc-600 hover:text-black transition-colors flex items-center gap-1.5 no-underline">
         <i class="bi bi-github text-base"></i>
         <span class="hidden sm:inline">GitHub</span>
       </a>

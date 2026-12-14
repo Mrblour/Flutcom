@@ -126,11 +126,12 @@ function startStaticServer({ rootDir, port, spaFallback = true, devIsland = fals
       return;
     }
 
-    // SPA fallback solo para rutas limpias sin extensión de archivo (ej. /ejemplos en dev)
+    // SPA fallback solo para rutas limpias sin extensión de archivo (ej. /ejemplos o /ejemplos/ en dev)
     const hasExtension = path.extname(pathname) !== '';
     if (spaFallback && !hasExtension) {
       if (fs.existsSync(rootIndexPath)) {
-        sendFile(res, rootIndexPath, req.method === 'HEAD', devIsland);
+        const depth = Math.max(0, pathname.replace(/^\/+/, '').split('/').length - 1);
+        sendFile(res, rootIndexPath, req.method === 'HEAD', devIsland, depth);
         return;
       }
     }
@@ -145,7 +146,7 @@ function startStaticServer({ rootDir, port, spaFallback = true, devIsland = fals
   });
 }
 
-function sendFile(res, filePath, headOnly, injectDevIsland = false) {
+function sendFile(res, filePath, headOnly, injectDevIsland = false, fallbackDepth = 0) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   res.writeHead(200, {
@@ -157,11 +158,20 @@ function sendFile(res, filePath, headOnly, injectDevIsland = false) {
     res.end();
     return;
   }
-  if (injectDevIsland && ext === '.html') {
-    const html = fs.readFileSync(filePath, 'utf8');
-    const tag = `  <script src="${DEV_ISLAND_ENDPOINT}" defer></script>\n`;
-    const injected = html.includes('</body>') ? html.replace('</body>', `${tag}</body>`) : (html + tag);
-    res.end(injected);
+  if (ext === '.html' && (injectDevIsland || fallbackDepth > 0)) {
+    let html = fs.readFileSync(filePath, 'utf8');
+    if (fallbackDepth > 0) {
+      const prefix = '../'.repeat(fallbackDepth);
+      html = html.replace(
+        /\b(href|src)="(assets\/|flutcom\/|plugins\/|resources\/)/gi,
+        `$1="${prefix}$2`
+      );
+    }
+    if (injectDevIsland) {
+      const tag = `  <script src="${DEV_ISLAND_ENDPOINT}" defer></script>\n`;
+      html = html.includes('</body>') ? html.replace('</body>', `${tag}</body>`) : (html + tag);
+    }
+    res.end(html);
     return;
   }
   fs.createReadStream(filePath).pipe(res);

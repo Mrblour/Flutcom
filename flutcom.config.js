@@ -59,13 +59,6 @@ export const routes = {
     keywords: ["flutcom", "spa", "ssg", "vanilla js", "micro framework"],
     robots: "index, follow",
   },
-  ejemplos: {
-    view: "resources/views/public/ejemplos.html",
-    title: "Examples & Comparison",
-    description: "Interactive guide with 20 syntax examples, Components v3, and Zero-JS directives.",
-    keywords: ["flutcom components", "reactive directives", "vanilla js"],
-    robots: "index, follow",
-  },
   // Example commented route:
   // about: {
   //   view: "resources/views/public/about.html",

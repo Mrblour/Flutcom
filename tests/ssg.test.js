@@ -188,6 +188,12 @@ describe('Flutcom SSG Pre-rendering & History Routing', () => {
       const cleanRoute = await get('/ejemplos');
       expect(cleanRoute.status).toBe(200);
       expect(cleanRoute.body).toContain('<flut-main');
+      expect(cleanRoute.body).toContain('src="flutcom/main.js"');
+
+      const trailingRoute = await get('/ejemplos/');
+      expect(trailingRoute.status).toBe(200);
+      expect(trailingRoute.body).toContain('src="../flutcom/main.js"');
+      expect(trailingRoute.body).toContain('href="../assets/vendor/tailwind/tailwind.css"');
 
       const missingFile = await get('/resources/views/no-existe.html');
       expect(missingFile.status).toBe(404);

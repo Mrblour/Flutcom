@@ -1,10 +1,10 @@
 <main class="min-h-[calc(100vh-4rem)] bg-white text-black font-sans flex flex-col justify-center items-center px-4 py-16 sm:py-20">
   <div class="max-w-3xl w-full mx-auto text-center space-y-8">
 
-    <!-- Framework Logo (Black logo, clean without invert) -->
+    <!-- Framework Logo -->
     <div class="flex justify-center">
-      <a href="https://github.com/Mrblour/Flutcom" target="_blank" rel="noopener noreferrer" 
-         class="inline-block p-4 rounded-2xl bg-white border border-[#eaeaea] shadow-sm hover:border-black transition-colors duration-200 group">
+      <a href="https://github.com/Mrblour/Flutcom" target="_blank" rel="noopener noreferrer"
+        class="inline-block p-4 rounded-2xl bg-white border border-[#eaeaea] shadow-sm hover:border-black transition-colors duration-200 group">
         <img src="assets/img/flutcom.svg" alt="Flutcom Logo" class="w-16 h-16 sm:w-20 sm:h-20 object-contain" />
       </a>
     </div>
@@ -15,68 +15,68 @@
         Welcome to Flutcom
       </h1>
       <p class="text-base sm:text-lg text-[#666666] max-w-xl mx-auto font-normal leading-relaxed">
-        A lightweight SPA micro-framework for static environments. Build fluid single page apps with Vanilla JS and zero runtime dependencies.
+        A lightweight SPA + SSG micro-framework for static sites. Build fast apps with Vanilla ES Modules, Components v3, and zero runtime dependencies.
       </p>
     </div>
 
-    <!-- Get Started Instructions (Vercel style) -->
+    <!-- Get Started Instructions -->
     <div class="max-w-xl mx-auto p-5 rounded-xl bg-[#fafafa] border border-[#eaeaea] text-xs sm:text-sm text-[#444444] space-y-4">
       <p class="font-medium">
         To get started, edit <code class="font-mono font-semibold text-black bg-white border border-[#eaeaea] px-2 py-0.5 rounded">resources/views/public/home.html</code> and save to reload.
       </p>
-      
-      <!-- Interactive Counter & Dev Command -->
+
+      <!-- Zero-JS Interactive Counter & Dev Command -->
       <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-        <button id="counter-btn"
+        <button id="counter-btn" type="button" fc-click="Flut.increment('starterCount')"
           class="px-4 py-2 rounded-lg bg-black hover:bg-zinc-800 text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer">
-          count is <span id="counter-val">0</span>
+          count is <span id="counter-val" fc-bind="starterCount">0</span>
         </button>
 
         <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#eaeaea] text-xs font-mono text-[#444444]">
           <span class="text-[#888888] select-none">$</span>
           <span>npm run dev</span>
           <button id="copy-dev-cmd" type="button"
-            class="text-[#888888] hover:text-black transition-colors cursor-pointer ml-1" title="Copiar comando">
+            class="text-[#888888] hover:text-black transition-colors cursor-pointer ml-1" title="Copy command">
             <i class="bi bi-clipboard"></i>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Starter Resource Cards (Vercel style) -->
+    <!-- Starter Resource Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left max-w-2xl mx-auto pt-4">
-      
+
       <!-- Card 1: Documentation -->
-      <a href="https://github.com/Mrblour/Flutcom#readme" target="_blank" rel="noopener noreferrer"
+      <a href="https://mrblour.github.io/doc-flutcom/#docs" target="_blank" rel="noopener noreferrer"
         class="p-5 rounded-xl bg-white border border-[#eaeaea] hover:border-black transition-colors group no-underline">
         <div class="text-black font-semibold text-sm mb-1 flex items-center justify-between">
           <span>Documentation</span>
           <i class="bi bi-arrow-right text-xs text-[#888888] group-hover:translate-x-0.5 transition-transform"></i>
         </div>
         <p class="text-xs text-[#666666] leading-relaxed">
-          Learn how hash routing, lifecycle hooks, and per-route SEO work.
+          Learn how History/Hash routing, SSG pre-rendering, and per-route SEO work.
         </p>
       </a>
 
-      <!-- Card 2: Components -->
-      <div fc-go="ejemplos" class="p-5 rounded-xl bg-white border border-[#eaeaea] hover:border-black transition-colors">
+      <!-- Card 2: Components v3 -->
+      <div class="p-5 rounded-xl bg-white border border-[#eaeaea] hover:border-black transition-colors">
         <div class="text-black font-semibold text-sm mb-1 flex items-center justify-between">
-          <span>Modular UI</span>
+          <span>Components v3</span>
           <i class="bi bi-box text-xs text-[#888888]"></i>
         </div>
         <p class="text-xs text-[#666666] leading-relaxed">
-          Drop reusable HTML snippets in <code class="font-mono text-[11px] text-black">resources/components/</code>.
+          Drop <code class="font-mono text-[11px] text-black">&lt;flut-*&gt;</code> templates in <code class="font-mono text-[11px] text-black">resources/components/</code> with named slots &amp; SSG.
         </p>
       </div>
 
-      <!-- Card 3: Zero Runtime -->
+      <!-- Card 3: Zero-JS & Runtime -->
       <div class="p-5 rounded-xl bg-white border border-[#eaeaea] hover:border-black transition-colors">
         <div class="text-black font-semibold text-sm mb-1 flex items-center justify-between">
-          <span>Zero Runtime</span>
+          <span>Zero-JS Directives</span>
           <i class="bi bi-lightning-charge text-xs text-[#888888]"></i>
         </div>
         <p class="text-xs text-[#666666] leading-relaxed">
-          Pure ES modules without bulky virtual DOMs or build locks.
+          Use <code class="font-mono text-[11px] text-black">fc-model</code>, <code class="font-mono text-[11px] text-black">fc-bind</code>, and <code class="font-mono text-[11px] text-black">fc-for</code> with zero runtime deps.
         </p>
       </div>
 
@@ -85,24 +85,10 @@
   </div>
 </main>
 
-<!-- Interactive Starter Script -->
+<!-- Clipboard copy helper for starter command -->
 <script>
   (function () {
-    let count = 0;
-    const btn = document.getElementById('counter-btn');
-    const val = document.getElementById('counter-val');
     const copyBtn = document.getElementById('copy-dev-cmd');
-
-    if (btn && val) {
-      btn.onclick = () => {
-        count++;
-        val.textContent = count;
-        if (window.Flut) {
-          window.Flut.set('starterCount', count);
-        }
-      };
-    }
-
     if (copyBtn && navigator.clipboard) {
       copyBtn.onclick = () => {
         navigator.clipboard.writeText('npm run dev');
