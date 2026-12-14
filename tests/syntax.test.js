@@ -331,5 +331,28 @@ describe('Flutcom v1.8 Syntax — Components v3, SSG Expansion & Directives v1.8
       document.removeEventListener('fc-toast', onToast);
     }
   });
+
+  it('fc-click ejecuta Flut.increment sin new Function (compatible con CSP sin unsafe-eval)', () => {
+    const app = new Flutcom({
+      site: { nombre: 'CspClickTest', defaultView: 'home', strictMode: false },
+      partials: {},
+      routes: {},
+    });
+    createFlutHelper(app);
+
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <button id="btn" fc-click="Flut.increment('starterCount')">
+        count is <span id="val" fc-bind="starterCount">0</span>
+      </button>
+    `;
+    document.body.appendChild(root);
+
+    app._bindDirectives(root);
+    root.querySelector('#btn').click();
+
+    expect(app.store.get('starterCount')).toBe(1);
+    expect(root.querySelector('#val').textContent).toBe('1');
+  });
 });
 

@@ -419,13 +419,13 @@ export function bindDirectives(rootEl, app) {
     el.setAttribute('data-fc-click-bound', 'true');
     el.style.cursor = 'pointer';
     el.addEventListener('click', e => {
+      // Ejecutar primero sin eval/Function para ser 100% compatible con CSP sin 'unsafe-eval'
+      if (execStrictFlutCall(action)) return;
       if (app._cfg?.strictMode) {
-        if (!execStrictFlutCall(action)) {
-          console.warn(
-            `[Flutcom] fc-click bloqueado por strictMode. ` +
-            `Solo se permiten llamadas Flut.metodo(literales). Acción: "${action}"`
-          );
-        }
+        console.warn(
+          `[Flutcom] fc-click bloqueado por strictMode. ` +
+          `Solo se permiten llamadas Flut.metodo(literales). Acción: "${action}"`
+        );
         return;
       }
       try {
