@@ -133,8 +133,8 @@ console.log(`${c.cyan}${deco}${c.reset}`);
         }
     });
 
-    // ── B) Servidor HTTP nativo con SPA fallback seguro para rutas limpias ──
-    const httpServer = await startStaticServer({ rootDir, port, spaFallback: true });
+    // ── B) Servidor HTTP nativo con SPA fallback + Dev Island (solo en dev) ─
+    const httpServer = await startStaticServer({ rootDir, port, spaFallback: true, devIsland: true });
     console.log(`${c.bgGreen}${c.bold} SERVER ${c.reset} ${c.green}Ready → ${localURL}${c.reset}`);
     if (port !== 3000) {
         console.log(`${c.bgYellow}${c.bold} INFO ${c.reset} ${c.yellow}Port 3000 was busy — using port ${port}${c.reset}`);

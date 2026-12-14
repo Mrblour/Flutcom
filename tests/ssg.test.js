@@ -201,6 +201,45 @@ describe('Flutcom SSG Pre-rendering & History Routing', () => {
 
       const envFile = await get('/.env');
       expect(envFile.status).toBe(404);
+
+      // En modo preview/producción (devIsland: false) no debe existir el script Dev Island
+      const islandOff = await get('/__flutcom_dev_island.js');
+      expect(islandOff.status).toBe(404);
+    } finally {
+      await new Promise(r => server.close(r));
+    }
+  });
+
+  it('startStaticServer con devIsland:true inyecta la Dev Island solo en index.html y sirve su endpoint', async () => {
+    const server = await startStaticServer({
+      rootDir: path.resolve(process.cwd()),
+      port: 0,
+      spaFallback: true,
+      devIsland: true,
+    });
+    const { port } = server.address();
+
+    const get = (reqPath) => new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}${reqPath}`, (res) => {
+        let body = '';
+        res.on('data', chunk => { body += chunk; });
+        res.on('end', () => resolve({ status: res.statusCode, body }));
+      }).on('error', reject);
+    });
+
+    try {
+      const rootPage = await get('/');
+      expect(rootPage.status).toBe(200);
+      expect(rootPage.body).toContain('/__flutcom_dev_island.js');
+
+      // No debe inyectarse en fragmentos de vista ni parciales
+      const viewFrag = await get('/resources/views/public/home.html');
+      expect(viewFrag.status).toBe(200);
+      expect(viewFrag.body).not.toContain('/__flutcom_dev_island.js');
+
+      const islandScript = await get('/__flutcom_dev_island.js');
+      expect(islandScript.status).toBe(200);
+      expect(islandScript.body).toContain('flutcom-dev-island');
     } finally {
       await new Promise(r => server.close(r));
     }

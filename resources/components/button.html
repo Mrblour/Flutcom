@@ -1,0 +1,14 @@
+<button
+  type="{{ type | button }}"
+  {{#if id}}id="{{ id }}"{{/if}}
+  {{#if go}}fc-go="{{ go }}"{{/if}}
+  {{#if toggle}}fc-toggle="{{ toggle }}"{{/if}}
+  {{#if click}}fc-click="{{ click }}"{{/if}}
+  {{#if disabled}}fc-attr-disabled="{{ disabled }}"{{/if}}
+  class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer bg-black text-white hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed {{ class | }}">
+  {{#if icon}}
+    <i class="{{ icon }}"></i>
+  {{/if}}
+  <span>{{ text }}{{ slot }}</span>
+</button>
+

@@ -125,6 +125,11 @@ describe('Flutcom v1.8 Syntax — Components v3, SSG Expansion & Directives v1.8
         <flut-badge icon="bi bi-check" text="Hijo"></flut-badge>
         <div slot="footer"><button>Pie</button></div>
       </flut-card>
+      <flut-button go="home" icon="bi bi-house" text="Inicio"></flut-button>
+      <flut-modal id="confirm-modal" title="Confirmar">
+        <p>¿Continuar?</p>
+        <div slot="footer"><flut-button toggle="confirm-modal" text="Cerrar"></flut-button></div>
+      </flut-modal>
     `;
 
     const compiled = expandSsgComponents(rawView, componentsDir);
@@ -133,10 +138,16 @@ describe('Flutcom v1.8 Syntax — Components v3, SSG Expansion & Directives v1.8
     expect(compiled).toContain('<pre><code><flut-badge text="No tocar"></flut-badge></code></pre>');
     // Los componentes fuera de <pre>/<code> fueron expandidos a HTML nativo
     expect(compiled).not.toContain('<flut-card');
+    expect(compiled).not.toContain('<flut-button');
+    expect(compiled).not.toContain('<flut-modal');
     expect(compiled).toContain('Precompilada');
     expect(compiled).toContain('SSG');
     expect(compiled).toContain('Hijo');
     expect(compiled).toContain('<button>Pie</button>');
+    expect(compiled).toContain('fc-go="home"');
+    expect(compiled).toContain('id="confirm-modal"');
+    expect(compiled).toContain('fc-toggle="confirm-modal"');
+    expect(compiled).toContain('¿Continuar?');
   });
 
   it('Directives v1.8: soporta dot-notation reactiva en fc-bind, fc-model, fc-show y bloquea Prototype Pollution', () => {

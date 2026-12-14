@@ -13,6 +13,7 @@
 const http = require('http');
 const fs   = require('fs');
 const path = require('path');
+const { DEV_ISLAND_ENDPOINT, getDevIslandScript } = require('./dev-island');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -45,10 +46,10 @@ const BLOCKED_FILES = new Set([
 
 /**
  * Crea e inicia un servidor HTTP estático.
- * @param {{ rootDir: string, port: number, spaFallback?: boolean }} options
+ * @param {{ rootDir: string, port: number, spaFallback?: boolean, devIsland?: boolean }} options
  * @returns {Promise<http.Server>}
  */
-function startStaticServer({ rootDir, port, spaFallback = true }) {
+function startStaticServer({ rootDir, port, spaFallback = true, devIsland = false }) {
   const resolvedRoot = path.resolve(rootDir);
   const rootPrefix = process.platform === 'win32'
     ? (resolvedRoot + path.sep).toLowerCase()
@@ -72,6 +73,19 @@ function startStaticServer({ rootDir, port, spaFallback = true }) {
     } catch {
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Bad Request');
+      return;
+    }
+
+    // Endpoint virtual de la Dev Island (exclusivo de npm run dev)
+    if (devIsland && pathname === DEV_ISLAND_ENDPOINT) {
+      const script = getDevIslandScript();
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      if (req.method === 'HEAD') res.end();
+      else res.end(script);
       return;
     }
 
@@ -101,17 +115,22 @@ function startStaticServer({ rootDir, port, spaFallback = true }) {
       filePath = path.join(filePath, 'index.html');
     }
 
+    const rootIndexPath = path.join(resolvedRoot, 'index.html');
+    const isRootShell = (target) =>
+      (process.platform === 'win32'
+        ? target.toLowerCase() === rootIndexPath.toLowerCase()
+        : target === rootIndexPath);
+
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-      sendFile(res, filePath, req.method === 'HEAD');
+      sendFile(res, filePath, req.method === 'HEAD', devIsland && isRootShell(filePath));
       return;
     }
 
     // SPA fallback solo para rutas limpias sin extensión de archivo (ej. /ejemplos en dev)
     const hasExtension = path.extname(pathname) !== '';
     if (spaFallback && !hasExtension) {
-      const indexFile = path.join(resolvedRoot, 'index.html');
-      if (fs.existsSync(indexFile)) {
-        sendFile(res, indexFile, req.method === 'HEAD');
+      if (fs.existsSync(rootIndexPath)) {
+        sendFile(res, rootIndexPath, req.method === 'HEAD', devIsland);
         return;
       }
     }
@@ -126,7 +145,7 @@ function startStaticServer({ rootDir, port, spaFallback = true }) {
   });
 }
 
-function sendFile(res, filePath, headOnly) {
+function sendFile(res, filePath, headOnly, injectDevIsland = false) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   res.writeHead(200, {
@@ -136,6 +155,13 @@ function sendFile(res, filePath, headOnly) {
   });
   if (headOnly) {
     res.end();
+    return;
+  }
+  if (injectDevIsland && ext === '.html') {
+    const html = fs.readFileSync(filePath, 'utf8');
+    const tag = `  <script src="${DEV_ISLAND_ENDPOINT}" defer></script>\n`;
+    const injected = html.includes('</body>') ? html.replace('</body>', `${tag}</body>`) : (html + tag);
+    res.end(injected);
     return;
   }
   fs.createReadStream(filePath).pipe(res);
